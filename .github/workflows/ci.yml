@@ -4,9 +4,6 @@ on:
   push:
   pull_request:
   workflow_dispatch:
-  schedule:
-    # Weekly check against the newest R packages.
-    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -17,10 +14,6 @@ jobs:
     name: r-package (${{ matrix.config.os }}, R ${{ matrix.config.r }})
     runs-on: ${{ matrix.config.os }}
     timeout-minutes: 45
-    # macOS runners are often short on capacity; on the weekly scheduled run
-    # a stuck or failed macOS job should not fail CI or open a triage issue.
-    # Pushes and pull requests still treat macOS as required.
-    continue-on-error: ${{ matrix.config.os == 'macos-latest' && github.event_name == 'schedule' }}
     strategy:
       fail-fast: false
       matrix:
