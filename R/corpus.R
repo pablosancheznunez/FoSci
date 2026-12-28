@@ -182,7 +182,8 @@ fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) 
 #' @examples
 #' \donttest{
 #' if (curl::has_internet()) {
-#'   fs_collect_openalex("institutions.ror:03ths8210,publication_year:2023", max_works = 50)
+#'   # try(): the service may not answer.
+#'   try(fs_collect_openalex("primary_location.source.id:S207023548,publication_year:2022"))
 #' }
 #' }
 fs_collect_openalex <- function(filter, max_works = 1000, seed = 1) {

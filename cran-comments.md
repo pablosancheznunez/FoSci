@@ -1,21 +1,29 @@
 ## Submission
 
-First submission of FoSci.
+This is a new release. An earlier version (0.1.0) was in the incoming queue in
+November 2026 and was withdrawn at my request, together with my other packages.
 
 ## Test environments
 
-* GitHub Actions: Ubuntu (R devel, release, oldrel-1), macOS (release), Windows (release).
 * Local: Windows 11 x64, R 4.6.2 ucrt.
 
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
 
-* This is a new submission.
+* New submission.
 
-## Notes for CRAN
+Possibly misspelled words in DESCRIPTION, if reported, are proper names or the
+name of the field: Cabanac, Labbe, Magazinov, Scientometrics.
 
-* Network access is used only by `fs_collect_openalex()`, `fs_add_review_dates()`, `fs_add_full_text()` and `fs_check_references()`; their examples are wrapped in `\donttest{}` and check for an internet connection. Tests use synthetic data and never access the network.
-* `fs_simulate()` sets a seed only for its own computation and restores the user's random number state on exit.
-* All example data in `inst/extdata` are synthetic; names, journals and DOIs are fictitious.
-* Examples and tests write only to `tempdir()`.
+## Notes
+
+* Only `fs_collect_openalex()`, `fs_add_review_dates()`, `fs_add_full_text()`
+  and `fs_check_references()` use the internet, and only when the user calls
+  them. Their examples are in `\donttest{}`, check for a connection and are
+  wrapped in `try()`. Tests never use the network.
+* `fs_simulate()` takes the seed as an argument and restores the user's random
+  number state on exit.
+* All example data are synthetic; names, journals and DOIs are fictitious.
+* Functions write only to the path given by the user; examples and tests, only
+  to `tempdir()`.

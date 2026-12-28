@@ -33,7 +33,8 @@ works and most members of each group, so prefer complete sets. The provenance re
 \examples{
 \donttest{
 if (curl::has_internet()) {
-  fs_collect_openalex("institutions.ror:03ths8210,publication_year:2023", max_works = 50)
+  # try(): the service may not answer.
+  try(fs_collect_openalex("primary_location.source.id:S207023548,publication_year:2022"))
 }
 }
 }
