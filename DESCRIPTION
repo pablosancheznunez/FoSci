@@ -19,6 +19,8 @@ Description: Looks for statistical, textual and visual signals that may deserve
     <https://openalex.org/> and the 'Retraction Watch' database, includes a
     simulated benchmark with known outcomes, and writes case reports.
 License: MIT + file LICENSE
+URL: https://github.com/pablosancheznunez/FoSci
+BugReports: https://github.com/pablosancheznunez/FoSci/issues
 Depends:
     R (>= 4.1.0)
 Imports:

@@ -44,6 +44,14 @@ signal.
 }
 }
 
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/pablosancheznunez/FoSci}
+  \item Report bugs at \url{https://github.com/pablosancheznunez/FoSci/issues}
+}
+
+}
 \author{
 \strong{Maintainer}: Pablo Sánchez-Núñez \email{psancheznunez@outlook.com} (\href{https://orcid.org/0000-0001-7845-9506}{ORCID}) [copyright holder]
 

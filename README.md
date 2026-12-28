@@ -12,8 +12,8 @@ Forensic scientometrics: signals in scientific publications that may deserve a c
 ## Use
 
 ```r
-# From the folder that contains FoSci:
-install.packages("FoSci", repos = NULL, type = "source")
+# install.packages("remotes")
+remotes::install_github("pablosancheznunez/FoSci")
 library(FoSci)
 
 fs_threats()                   # what it looks for, with what data, and what it misses

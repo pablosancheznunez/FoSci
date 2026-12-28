@@ -7,6 +7,7 @@ authors:
   - family-names: "Sánchez-Núñez"
     given-names: "Pablo"
     orcid: "https://orcid.org/0000-0001-7845-9506"
+repository-code: "https://github.com/pablosancheznunez/FoSci"
 license: MIT
 keywords:
   - forensic scientometrics
