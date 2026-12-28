@@ -41,8 +41,10 @@ shown in separate columns with their own evidence level (from
 \code{\link[=fs_link_retractions]{fs_link_retractions()}}), including whether the notice states a paper mill
 as a reason.
 
-Image duplication, another frequent feature, is checked with the reproimage
-package on the article images and added to a case.
+When a work has several notices, a retraction is shown before other notices
+and the reasons of all of them are joined.
+
+To combine any other signals, use \code{\link[=fs_converge]{fs_converge()}}.
 }
 \examples{
 x <- fs_simulate(seed = 1)

@@ -4,21 +4,31 @@
 \alias{fs_collect_openalex}
 \title{Collect works from OpenAlex}
 \usage{
-fs_collect_openalex(filter, max_works = 1000)
+fs_collect_openalex(filter, max_works = 1000, seed = 1)
 }
 \arguments{
 \item{filter}{An OpenAlex filter string, for example
 \code{"primary_location.source.id:S123,publication_year:2020-2023"}.}
 
 \item{max_works}{Maximum number of works to retrieve.}
+
+\item{seed}{Seed of the random sample; the same seed gives the same sample.}
 }
 \value{
 An \code{fs_corpus} whose provenance records the query and time.
 }
 \description{
 Queries the OpenAlex \verb{/works} endpoint with a filter (for example a journal,
-an institution or a topic) and normalises the result. Set the environment
-variable \code{OPENALEX_API_KEY} for a larger daily budget.
+an institution or a topic) and normalises the result. Retracted works, which
+OpenAlex leaves out by default, are included. Set the environment
+variable \code{OPENALEX_API_KEY} for a larger daily budget and for
+more than 10,000 works. OpenAlex lists at most
+100 authors per work in these responses.
+}
+\details{
+When more works match than \code{max_works}, the function warns and retrieves a
+random sample of them. A sample keeps rates, but loses most citations between
+works and most members of each group, so prefer complete sets. The provenance records how many works matched (\code{available}).
 }
 \examples{
 \donttest{

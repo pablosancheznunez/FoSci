@@ -51,3 +51,25 @@ test_that("the simulation is reproducible and leaves the RNG untouched", {
   expect_identical(a$works, fs_simulate(seed = 3)$works)
   expect_true(isTRUE(a$provenance$simulated))
 })
+
+test_that("DOIs link whatever their form, and blanks never do", {
+  w <- fs_simulate(seed = 1)$works[1:3, ]
+  w$doi <- c("", "https://doi.org/10.1/A", NA)
+  rw <- data.frame(original_doi = c("", "10.1/a", "unavailable"), nature = "Retraction", retraction_date = "1/2/2024 0:00",
+                   retraction_doi = "", reasons = "x", journal = "j")
+  expect_equal(fs_link_retractions(fs_corpus(w), rw)$work_id, w$work_id[2])
+})
+
+test_that("OpenAlex queries include retracted works and sample when there are too many", {
+  urls <- character()
+  local_mocked_bindings(get_json = function(url) {
+    urls <<- c(urls, url)
+    if (grepl("per-page=1&", url)) list(meta = list(count = 500)) else oa()
+  })
+  expect_warning(x <- fs_collect_openalex("a:b", max_works = 2), "random sample of 2 of 500")
+  expect_equal(nrow(x$works), 2)
+  expect_true(all(grepl("include_pulled=true", urls)))
+  expect_match(urls[2], "sample=2&seed=1")
+  expect_true(x$provenance$sampled)
+  expect_error(fs_collect_openalex("a:b", max_works = 0), "positive")
+})

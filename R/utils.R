@@ -27,7 +27,8 @@ wilson <- function(k, n, conf = 0.95) {
   p <- ifelse(n > 0, k / n, NA_real_)
   centre <- (p + z^2 / (2 * n)) / (1 + z^2 / n)
   half <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2)) / (1 + z^2 / n)
-  list(lower = centre - half, upper = centre + half)
+  # Exact limits at 0 and n, where rounding could leave a tiny positive value.
+  list(lower = ifelse(k == 0, 0, centre - half), upper = ifelse(k == n, 1, centre + half))
 }
 
 robust_z <- function(x) {
@@ -59,11 +60,12 @@ signal_frame <- function(signal, method_version, unit_type, unit_id, unit_label 
                          alternatives = character()) {
   n_rows <- length(unit_id)
   if (!n_rows) {
-    return(data.frame(signal = character(), method_version = character(), unit_type = character(),
+    out <- data.frame(signal = character(), method_version = character(), unit_type = character(),
                       unit_id = character(), unit_label = character(), observed = numeric(),
                       expected = numeric(), statistic = numeric(), n = integer(), flagged = logical(),
                       evidence_level = character(), detail = character(), alternatives = character(),
-                      stringsAsFactors = FALSE))
+                      stringsAsFactors = FALSE)
+    return(structure(out, class = c("fs_signals", "data.frame"), computed = signal))
   }
   out <- data.frame(signal = signal, method_version = method_version, unit_type = unit_type,
                     unit_id = unit_id, unit_label = unit_label, observed = observed,
@@ -73,5 +75,90 @@ signal_frame <- function(signal, method_version, unit_type, unit_id, unit_label 
   # Never ordered by score: by unit identifier only.
   out <- out[order(out$unit_id), , drop = FALSE]
   rownames(out) <- NULL
-  structure(out, class = c("fs_signals", "data.frame"))
+  structure(out, class = c("fs_signals", "data.frame"), computed = signal)
+}
+
+# Lower-case DOI without resolver prefix; blanks and placeholders become NA.
+clean_doi <- function(x) {
+  x <- tolower(trimws(as.character(x)))
+  x <- sub("^(https?://(dx\\.)?doi\\.org/|doi:\\s*)", "", x)
+  x[!grepl("^10\\.", x)] <- NA_character_
+  x
+}
+
+# Plain comparable text: no tags, punctuation or case; letters of any script.
+plain_text <- function(x) {
+  x <- gsub("<[^>]+>", " ", enc2utf8(as.character(x)))
+  x <- tolower(gsub("[^[:alnum:]]+", " ", x))
+  trimws(x)
+}
+
+# Pairs of sets whose Jaccard similarity reaches a threshold. `sets` is a list
+# of vectors without duplicates; the result has columns a < b and similarity.
+similar_pairs <- function(sets, threshold) {
+  none <- data.frame(a = integer(), b = integer(), similarity = numeric())
+  size <- lengths(sets)
+  n <- length(sets)
+  if (n < 2 || !sum(size)) return(none)
+  items <- unlist(sets, use.names = FALSE)
+  id <- match(items, unique(items))
+  doc <- rep(seq_len(n), size)
+  shared <- tabulate(id)[id] > 1L
+  if (!any(shared)) return(none)
+  postings <- split(doc[shared], id[shared])
+  ids <- split(match(id[shared], as.integer(names(postings))), factor(doc[shared], seq_len(n)))
+  out <- lapply(seq_len(n - 1L), function(i) {
+    d <- unlist(postings[ids[[i]]], use.names = FALSE)
+    d <- d[d > i]
+    if (!length(d)) return(NULL)
+    common <- tabulate(d, n)
+    b <- which(common > 0L)
+    s <- common[b] / (size[i] + size[b] - common[b])
+    if (!any(s >= threshold)) return(NULL)
+    data.frame(a = i, b = b[s >= threshold], similarity = s[s >= threshold])
+  })
+  out <- do.call(rbind, out)
+  if (is.null(out)) none else out
+}
+
+# Groups of at least `min_cluster` linked items, from the pairs above.
+similar_groups <- function(pairs, min_cluster) {
+  none <- data.frame(item = integer(), group = integer(), size = integer(), similarity = numeric())
+  if (!nrow(pairs)) return(none)
+  nodes <- as.character(sort(unique(c(pairs$a, pairs$b))))
+  comp <- components(nodes, as.character(pairs$a), as.character(pairs$b))
+  size <- as.integer(table(comp)[comp])
+  keep <- size >= min_cluster
+  if (!any(keep)) return(none)
+  item <- as.integer(nodes[keep])
+  data.frame(item = item, group = match(comp[keep], unique(comp[keep])), size = size[keep],
+             similarity = vapply(item, function(m) mean(pairs$similarity[pairs$a == m | pairs$b == m]), 0))
+}
+
+# Which phrases occur in which texts: one row per text and phrase. Spaces also
+# match line breaks and hyphens.
+phrase_hits <- function(text, phrases) {
+  text <- tolower(gsub("[\u2018\u2019]", "'", enc2utf8(text)))
+  phrases <- tolower(phrases)
+  out <- lapply(which(!is.na(phrases) & nzchar(trimws(phrases))), function(j) {
+    p <- gsub("([][{}().+*^$|\\\\?])", "\\\\\\1", trimws(phrases[j]))
+    p <- gsub("[ -]+", "[\\\\s-]+", p)
+    i <- grep(paste0("(?<!\\w)", p, "(?!\\w)"), text, perl = TRUE)
+    if (length(i)) data.frame(text = i, phrase = j)
+  })
+  out <- do.call(rbind, out)
+  if (is.null(out)) return(data.frame(text = integer(), phrase = integer()))
+  out[order(out$text, out$phrase), , drop = FALSE]
+}
+
+# Records that are notices about other works, not works.
+is_notice <- function(type) {
+  tolower(type) %in% c("retraction", "erratum", "correction", "corrigendum", "expression-of-concern",
+                       "withdrawal", "removal", "paratext", "peer-review")
+}
+
+work_text <- function(works, columns = c("title", "abstract", "full_text")) {
+  columns <- intersect(columns, names(works))
+  parts <- lapply(works[columns], function(x) ifelse(is.na(x), "", as.character(x)))
+  trimws(do.call(paste, parts))
 }

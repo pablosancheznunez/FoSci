@@ -27,7 +27,9 @@ An \code{fs_signals} data frame with one row per author-year.
 \description{
 Counts works per author and year and flags author-years far above the
 corpus distribution (robust z of at least \code{z} and at least \code{min_works}
-works). This signal concerns individuals, so it only runs with
+works). When more than half of the author-years have the same count, the
+median absolute deviation is zero and the standard deviation is used
+instead, which makes the signal less sensitive. This signal concerns individuals, so it only runs with
 \code{include_individuals = TRUE}, and its results must not be published as a
 list of names: high productivity has many legitimate causes.
 }
@@ -37,10 +39,27 @@ s[s$flagged, ]
 }
 \seealso{
 Other signals:
+\code{\link[=fs_check_images]{fs_check_images()}},
+\code{\link[=fs_check_references]{fs_check_references()}},
+\code{\link[=fs_check_regions]{fs_check_regions()}},
+\code{\link[=fs_signal_affiliations]{fs_signal_affiliations()}},
+\code{\link[=fs_signal_ai_text]{fs_signal_ai_text()}},
+\code{\link[=fs_signal_author_citations]{fs_signal_author_citations()}},
 \code{\link[=fs_signal_citation_stacking]{fs_signal_citation_stacking()}},
+\code{\link[=fs_signal_contacts]{fs_signal_contacts()}},
+\code{\link[=fs_signal_journal_identity]{fs_signal_journal_identity()}},
+\code{\link[=fs_signal_open_data]{fs_signal_open_data()}},
+\code{\link[=fs_signal_retracted_references]{fs_signal_retracted_references()}},
 \code{\link[=fs_signal_retractions]{fs_signal_retractions()}},
+\code{\link[=fs_signal_review_times]{fs_signal_review_times()}},
+\code{\link[=fs_signal_shared_references]{fs_signal_shared_references()}},
+\code{\link[=fs_signal_silent_changes]{fs_signal_silent_changes()}},
+\code{\link[=fs_signal_sneaked_references]{fs_signal_sneaked_references()}},
+\code{\link[=fs_signal_source_growth]{fs_signal_source_growth()}},
+\code{\link[=fs_signal_text_overlap]{fs_signal_text_overlap()}},
 \code{\link[=fs_signal_title_templates]{fs_signal_title_templates()}},
 \code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}},
-\code{\link[=fs_signals]{fs_signals()}}
+\code{\link[=fs_signals]{fs_signals()}},
+\code{\link[=fs_trust_markers]{fs_trust_markers()}}
 }
 \concept{signals}

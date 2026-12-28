@@ -10,10 +10,12 @@ fs_tortured_phrases()
 A data frame with columns \code{tortured}, \code{expected} and \code{source}.
 }
 \description{
-A small, documented starting list of tortured phrases from the literature
-that introduced the concept. It is illustrative, not exhaustive: pass your
-own list, for example from the Problematic Paper Screener, to
-\code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}}.
+A small starting list of tortured phrases. \code{source} says where each comes
+from: Table 1 of the article that introduced the concept, or a compilation of
+further synonym swaps that are not in that table. Phrases of the table that
+are also ordinary English ("huge information") are left out. The list is
+illustrative, not exhaustive: pass your own, for example from the
+Problematic Paper Screener, to \code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}}.
 }
 \examples{
 fs_tortured_phrases()

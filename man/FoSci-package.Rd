@@ -14,15 +14,18 @@ them apart from findings. The workflow:
 \item Build a corpus: \code{\link[=fs_collect_openalex]{fs_collect_openalex()}}, \code{\link[=fs_normalise_openalex]{fs_normalise_openalex()}} or
 \code{\link[=fs_corpus]{fs_corpus()}} from your own tables; \code{\link[=fs_simulate]{fs_simulate()}} for a benchmark with
 known outcomes.
-\item Compute signals: \code{\link[=fs_signals]{fs_signals()}} runs \code{\link[=fs_signal_retractions]{fs_signal_retractions()}},
-\code{\link[=fs_signal_citation_stacking]{fs_signal_citation_stacking()}}, \code{\link[=fs_signal_title_templates]{fs_signal_title_templates()}} and
-\code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}}. \code{\link[=fs_signal_productivity]{fs_signal_productivity()}} concerns
-individuals and only runs when asked explicitly.
-\item Screen for paper mills: \code{\link[=fs_pm_screen]{fs_pm_screen()}} looks for independent signals
-that converge on the same works.
+\item Compute signals: \code{\link[=fs_signals]{fs_signals()}} runs all those the corpus has data for.
+\code{\link[=fs_signal_productivity]{fs_signal_productivity()}} and \code{\link[=fs_signal_author_citations]{fs_signal_author_citations()}} concern
+individuals and only run when asked explicitly.
+\item Check the numbers, images and references of single articles:
+\link{fs_checks}, \code{\link[=fs_check_images]{fs_check_images()}}, \code{\link[=fs_check_references]{fs_check_references()}}.
+\item See where independent signals coincide: \code{\link[=fs_converge]{fs_converge()}},
+\code{\link[=fs_pm_screen]{fs_pm_screen()}}, \code{\link[=fs_network]{fs_network()}}.
 \item Validate thresholds: \code{\link[=fs_validate]{fs_validate()}} against a benchmark.
 \item Document: \code{\link[=fs_case]{fs_case()}}, \code{\link[=fs_case_add]{fs_case_add()}} and \code{\link[=fs_report]{fs_report()}}.
 }
+
+\code{\link[=fs_threats]{fs_threats()}} lists what the package looks for and what it misses.
 }
 \section{Principles}{
 \itemize{
@@ -41,14 +44,6 @@ signal.
 }
 }
 
-\seealso{
-Useful links:
-\itemize{
-  \item \url{https://github.com/pablosancheznunez/FoSci}
-  \item Report bugs at \url{https://github.com/pablosancheznunez/FoSci/issues}
-}
-
-}
 \author{
 \strong{Maintainer}: Pablo Sánchez-Núñez \email{psancheznunez@outlook.com} (\href{https://orcid.org/0000-0001-7845-9506}{ORCID}) [copyright holder]
 

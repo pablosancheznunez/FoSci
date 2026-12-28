@@ -4,7 +4,13 @@
 \alias{fs_signal_citation_stacking}
 \title{Citation stacking between journals}
 \usage{
-fs_signal_citation_stacking(corpus, ratio = 3, min_flow = 10, z = 3)
+fs_signal_citation_stacking(
+  corpus,
+  ratio = 3,
+  min_flow = 10,
+  z = 3,
+  min_sources = 8
+)
 }
 \arguments{
 \item{corpus}{An \code{fs_corpus}.}
@@ -15,6 +21,9 @@ fs_signal_citation_stacking(corpus, ratio = 3, min_flow = 10, z = 3)
 flagged.}
 
 \item{z}{Minimum robust z of the self-citation share.}
+
+\item{min_sources}{With fewer citing journals, self-citation shares are
+reported but not judged.}
 }
 \value{
 An \code{fs_signals} data frame.
@@ -38,10 +47,27 @@ s[s$flagged, ]
 }
 \seealso{
 Other signals:
+\code{\link[=fs_check_images]{fs_check_images()}},
+\code{\link[=fs_check_references]{fs_check_references()}},
+\code{\link[=fs_check_regions]{fs_check_regions()}},
+\code{\link[=fs_signal_affiliations]{fs_signal_affiliations()}},
+\code{\link[=fs_signal_ai_text]{fs_signal_ai_text()}},
+\code{\link[=fs_signal_author_citations]{fs_signal_author_citations()}},
+\code{\link[=fs_signal_contacts]{fs_signal_contacts()}},
+\code{\link[=fs_signal_journal_identity]{fs_signal_journal_identity()}},
+\code{\link[=fs_signal_open_data]{fs_signal_open_data()}},
 \code{\link[=fs_signal_productivity]{fs_signal_productivity()}},
+\code{\link[=fs_signal_retracted_references]{fs_signal_retracted_references()}},
 \code{\link[=fs_signal_retractions]{fs_signal_retractions()}},
+\code{\link[=fs_signal_review_times]{fs_signal_review_times()}},
+\code{\link[=fs_signal_shared_references]{fs_signal_shared_references()}},
+\code{\link[=fs_signal_silent_changes]{fs_signal_silent_changes()}},
+\code{\link[=fs_signal_sneaked_references]{fs_signal_sneaked_references()}},
+\code{\link[=fs_signal_source_growth]{fs_signal_source_growth()}},
+\code{\link[=fs_signal_text_overlap]{fs_signal_text_overlap()}},
 \code{\link[=fs_signal_title_templates]{fs_signal_title_templates()}},
 \code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}},
-\code{\link[=fs_signals]{fs_signals()}}
+\code{\link[=fs_signals]{fs_signals()}},
+\code{\link[=fs_trust_markers]{fs_trust_markers()}}
 }
 \concept{signals}

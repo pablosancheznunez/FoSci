@@ -12,7 +12,8 @@ fs_validate(signals, truth)
 \item{truth}{A data frame with columns \code{signal}, \code{unit_type} and \code{unit_id}.}
 }
 \value{
-A data frame with one row per signal in \code{truth}.
+A data frame with one row per signal in \code{truth}. Signals that were
+not computed have missing values, not a recall of zero.
 }
 \description{
 Compares the flagged rows of a signal table with a list of known positives

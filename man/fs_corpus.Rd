@@ -33,7 +33,20 @@ Required columns:
 \item \code{references}: \code{work_id}, \code{cited_id}.
 }
 
-Missing values are allowed; missing columns are not.
+Missing values are allowed; missing columns are not. Extra columns are kept,
+and some signals use them when present:
+\itemize{
+\item \code{works$issn}: \code{\link[=fs_signal_journal_identity]{fs_signal_journal_identity()}};
+\item \code{works$received} and \code{works$accepted} (dates): \code{\link[=fs_signal_review_times]{fs_signal_review_times()}};
+\item \code{works$full_text}: \code{\link[=fs_signal_trust_markers]{fs_signal_trust_markers()}}, and searched as well by
+the signals that look for phrases;
+\item \code{works$pmid} and \code{works$pmcid}: \code{\link[=fs_add_review_dates]{fs_add_review_dates()}} and
+\code{\link[=fs_add_full_text]{fs_add_full_text()}};
+\item \code{authorships$email}: \code{\link[=fs_signal_contacts]{fs_signal_contacts()}}.
+}
+
+Identifiers are stored as text, DOIs in lower case and without
+\verb{https://doi.org/}.
 }
 \examples{
 x <- fs_simulate(seed = 1)

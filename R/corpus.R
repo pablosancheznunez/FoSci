@@ -22,7 +22,18 @@ corpus_columns <- list(
 #'   `institution_id`, `ror`, `country_code`;
 #' * `references`: `work_id`, `cited_id`.
 #'
-#' Missing values are allowed; missing columns are not.
+#' Missing values are allowed; missing columns are not. Extra columns are kept,
+#' and some signals use them when present:
+#' * `works$issn`: [fs_signal_journal_identity()];
+#' * `works$received` and `works$accepted` (dates): [fs_signal_review_times()];
+#' * `works$full_text`: [fs_signal_trust_markers()], and searched as well by
+#'   the signals that look for phrases;
+#' * `works$pmid` and `works$pmcid`: [fs_add_review_dates()] and
+#'   [fs_add_full_text()];
+#' * `authorships$email`: [fs_signal_contacts()].
+#'
+#' Identifiers are stored as text, DOIs in lower case and without
+#' `https://doi.org/`.
 #'
 #' @param works,authorships,references Data frames with the columns above.
 #' @param provenance A list describing where the data came from (source,
@@ -45,10 +56,25 @@ fs_corpus <- function(works, authorships = NULL, references = NULL, provenance =
       stop("`", nm, "` lacks column(s): ", paste(missing, collapse = ", "), call. = FALSE)
     }
   }
+  ids <- list(works = c("work_id", "source_id"), authorships = c("work_id", "author_id", "institution_id"),
+              references = c("work_id", "cited_id"))
+  for (nm in names(ids)) for (col in ids[[nm]]) tables[[nm]][[col]] <- id_text(tables[[nm]][[col]])
+  works <- tables$works
+  works$doi <- clean_doi(works$doi)
+  if (anyNA(works$work_id)) stop("`works$work_id` has missing values.", call. = FALSE)
   if (anyDuplicated(works$work_id)) stop("`works$work_id` must be unique.", call. = FALSE)
   works$is_retracted <- as.logical(works$is_retracted)
   works$year <- as.integer(works$year)
+  tables$works <- works
   structure(c(tables, list(provenance = provenance)), class = "fs_corpus")
+}
+
+# Numeric identifiers as text, without scientific notation.
+id_text <- function(x) {
+  if (!is.numeric(x)) return(as.character(x))
+  out <- format(x, scientific = FALSE, trim = TRUE, digits = 15)
+  out[is.na(x)] <- NA_character_
+  out
 }
 
 empty_table <- function(cols) {
@@ -61,8 +87,8 @@ print.fs_corpus <- function(x, ...) {
   cat("<FoSci corpus> ", nrow(x$works), " works, ", length(unique(x$authorships$author_id)),
       " authors, ", length(unique(x$works$source_id[!is.na(x$works$source_id)])), " sources, ",
       nrow(x$references), " references\n", sep = "")
-  yrs <- range(x$works$year, na.rm = TRUE)
-  if (all(is.finite(yrs))) cat("  years ", yrs[1], "-", yrs[2], "\n", sep = "")
+  yrs <- if (!all(is.na(x$works$year))) range(x$works$year, na.rm = TRUE)
+  if (length(yrs)) cat("  years ", yrs[1], "-", yrs[2], "\n", sep = "")
   if (!is.null(x$provenance$source)) {
     cat("  from ", x$provenance$source, if (!is.null(x$provenance$retrieved_at)) paste0(" (", x$provenance$retrieved_at, ")"),
         "\n", sep = "")
@@ -96,14 +122,16 @@ abstract_text <- function(inv) {
 fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) {
   pages <- if (!is.null(json$results)) list(json) else json
   results <- unlist(lapply(pages, function(p) p$results), recursive = FALSE)
-  works <- do.call(rbind, c(list(empty_table(corpus_columns$works)), lapply(results, function(w) {
+  works <- do.call(rbind, c(list(empty_table(c(corpus_columns$works, "issn", "pmid", "pmcid"))), lapply(results, function(w) {
     src <- w$primary_location$source
     data.frame(work_id = openalex_id(w$id), doi = na_chr(sub("^https://doi\\.org/", "", w$doi %||% NA)),
                title = na_chr(w$title), abstract = abstract_text(w$abstract_inverted_index),
                year = na_int(w$publication_year), type = na_chr(w$type),
                source_id = openalex_id(src$id), source_name = na_chr(src$display_name),
                publisher = na_chr(src$host_organization_name), is_retracted = na_lgl(w$is_retracted),
-               cited_by_count = na_int(w$cited_by_count), stringsAsFactors = FALSE)
+               cited_by_count = na_int(w$cited_by_count), issn = na_chr(src$issn_l),
+               pmid = na_chr(sub("^.*/", "", w$ids$pmid %||% NA)),
+               pmcid = na_chr(sub("^.*/", "", w$ids$pmcid %||% NA)), stringsAsFactors = FALSE)
   })))
   authorships <- do.call(rbind, c(list(empty_table(corpus_columns$authorships)), lapply(results, function(w) {
     rows <- lapply(w$authorships %||% list(), function(a) {
@@ -122,19 +150,33 @@ fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) 
     if (!length(cited)) return(NULL)
     data.frame(work_id = openalex_id(w$id), cited_id = openalex_id(cited), stringsAsFactors = FALSE)
   })))
-  works$doi[works$doi %in% "NA"] <- NA_character_
+  # Paging can return a work twice.
+  repeated <- unique(works$work_id[duplicated(works$work_id)])
+  works <- works[!duplicated(works$work_id), , drop = FALSE]
+  if (length(repeated)) {
+    authorships <- unique(authorships)
+    references <- unique(references)
+  }
   fs_corpus(works, authorships, references, provenance)
 }
 
 #' Collect works from OpenAlex
 #'
 #' Queries the OpenAlex `/works` endpoint with a filter (for example a journal,
-#' an institution or a topic) and normalises the result. Set the environment
-#' variable `OPENALEX_API_KEY` for a larger daily budget.
+#' an institution or a topic) and normalises the result. Retracted works, which
+#' OpenAlex leaves out by default, are included. Set the environment
+#' variable `OPENALEX_API_KEY` for a larger daily budget and for
+#' more than 10,000 works. OpenAlex lists at most
+#' 100 authors per work in these responses.
+#'
+#' When more works match than `max_works`, the function warns and retrieves a
+#' random sample of them. A sample keeps rates, but loses most citations between
+#' works and most members of each group, so prefer complete sets. The provenance records how many works matched (`available`).
 #'
 #' @param filter An OpenAlex filter string, for example
 #'   `"primary_location.source.id:S123,publication_year:2020-2023"`.
 #' @param max_works Maximum number of works to retrieve.
+#' @param seed Seed of the random sample; the same seed gives the same sample.
 #' @return An `fs_corpus` whose provenance records the query and time.
 #' @export
 #' @examples
@@ -143,38 +185,70 @@ fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) 
 #'   fs_collect_openalex("institutions.ror:03ths8210,publication_year:2023", max_works = 50)
 #' }
 #' }
-fs_collect_openalex <- function(filter, max_works = 1000) {
+fs_collect_openalex <- function(filter, max_works = 1000, seed = 1) {
   if (!is.character(filter) || length(filter) != 1L || !nzchar(filter)) {
     stop("`filter` must be a single OpenAlex filter string.", call. = FALSE)
   }
-  select <- "id,doi,title,publication_year,type,is_retracted,primary_location,authorships,referenced_works,cited_by_count,abstract_inverted_index"
+  max_works <- suppressWarnings(as.integer(max_works))
+  if (length(max_works) != 1L || is.na(max_works) || max_works < 1L) {
+    stop("`max_works` must be a positive number.", call. = FALSE)
+  }
+  select <- "id,ids,doi,title,publication_year,type,is_retracted,primary_location,authorships,referenced_works,cited_by_count,abstract_inverted_index"
   key <- Sys.getenv("OPENALEX_API_KEY")
-  per_page <- min(200L, as.integer(max_works))
   pages <- list()
   n <- 0L
-  page <- 1L
-  repeat {
-    url <- paste0("https://api.openalex.org/works?filter=", utils::URLencode(filter, reserved = FALSE),
-                  "&per-page=", per_page, "&page=", page, "&select=", select,
-                  if (nzchar(key)) paste0("&api_key=", key))
-    json <- get_json(url)
+  # Without include_pulled OpenAlex leaves out retracted works without notice.
+  base <- paste0("https://api.openalex.org/works?include_pulled=true&filter=", utils::URLencode(filter, reserved = TRUE),
+                 if (nzchar(key)) paste0("&api_key=", key))
+  available <- get_json(paste0(base, "&per-page=1&select=id"))$meta$count %||% 0
+  # The first results are not a fair sample of the matching works.
+  sampled <- available > max_works
+  if (sampled) {
+    warning("Retrieving a random sample of ", max_works, " of ", available, " matching works; raise ",
+            "`max_works` or narrow the filter to have them all.", call. = FALSE)
+  }
+  total <- min(available, max_works)
+  # Cursors need a key and do not work with samples; pages reach 10,000 works.
+  by_cursor <- nzchar(key) && !sampled
+  if (total > 10000L && !by_cursor) {
+    stop("OpenAlex gives more than 10,000 works only with a key (OPENALEX_API_KEY) and without sampling. ",
+         "Narrow the filter.", call. = FALSE)
+  }
+  pages <- list()
+  n <- 0L
+  cursor <- "*"
+  while (n < total && !is.null(cursor)) {
+    json <- get_json(paste0(base, "&per-page=100&select=", select,
+                            if (sampled) paste0("&sample=", max_works, "&seed=", seed),
+                            if (by_cursor) paste0("&cursor=", utils::URLencode(cursor, reserved = TRUE)) else
+                              paste0("&page=", length(pages) + 1L)))
+    if (!length(json$results)) break
+    if (by_cursor) cursor <- json$meta$next_cursor
+    json$results <- utils::head(json$results, total - n)
     pages[[length(pages) + 1L]] <- json
     n <- n + length(json$results)
-    if (!length(json$results) || n >= max_works || n >= (json$meta$count %||% 0)) break
-    page <- page + 1L
   }
-  fs_normalise_openalex(pages, provenance = list(source = "openalex", query = filter,
+  fs_normalise_openalex(pages, provenance = list(source = "openalex", query = filter, available = available,
+                                                 sampled = sampled, seed = if (sampled) seed,
                                                  retrieved_at = utc_now()))
 }
 
-get_json <- function(url) {
-  h <- curl::new_handle()
-  curl::handle_setheaders(h, Accept = "application/json",
-                          `User-Agent` = "FoSci R package (https://github.com/pablosancheznunez/FoSci)")
-  res <- curl::curl_fetch_memory(url, handle = h)
-  if (res$status_code >= 400) stop("HTTP ", res$status_code, " from ", sub("api_key=[^&]+", "api_key=***", url), call. = FALSE)
-  jsonlite::fromJSON(rawToChar(res$content), simplifyVector = FALSE)
+# GET with up to three attempts when the service is busy.
+get_text <- function(url) {
+  shown <- sub("api_key=[^&]+", "api_key=***", url)
+  for (attempt in 1:3) {
+    h <- curl::new_handle(useragent = "FoSci R package")
+    res <- curl::curl_fetch_memory(url, handle = h)
+    if (!res$status_code %in% c(429, 500, 502, 503, 504) || attempt == 3) break
+    Sys.sleep(2^attempt)
+  }
+  if (res$status_code >= 400) stop("HTTP ", res$status_code, " from ", shown, call. = FALSE)
+  out <- rawToChar(res$content)
+  Encoding(out) <- "UTF-8"
+  out
 }
+
+get_json <- function(url) jsonlite::fromJSON(get_text(url), simplifyVector = FALSE)
 
 #' Read and link the Retraction Watch database
 #'
@@ -207,8 +281,8 @@ fs_read_retraction_watch <- function(path) {
     raw[[i]]
   }
   reasons <- gsub("^;|;$", "", gsub("\\s*;\\s*\\+?", ";", sub("^\\+", "", col("reason"))))
-  data.frame(original_doi = tolower(trimws(col("originalpaperdoi"))), nature = col("retractionnature"),
-             retraction_date = col("retractiondate"), retraction_doi = tolower(trimws(col("retractiondoi"))),
+  data.frame(original_doi = clean_doi(col("originalpaperdoi")), nature = col("retractionnature"),
+             retraction_date = col("retractiondate"), retraction_doi = clean_doi(col("retractiondoi")),
              reasons = reasons, journal = col("journal"), stringsAsFactors = FALSE)
 }
 
@@ -221,9 +295,10 @@ fs_read_retraction_watch <- function(path) {
 fs_link_retractions <- function(corpus, rw) {
   if (!inherits(corpus, "fs_corpus")) stop("`corpus` must be an fs_corpus.", call. = FALSE)
   works <- corpus$works[!is.na(corpus$works$doi), c("work_id", "doi")]
-  works$doi <- tolower(works$doi)
+  rw$original_doi <- clean_doi(rw$original_doi)
+  rw <- rw[!is.na(rw$original_doi), , drop = FALSE]
   out <- merge(works, rw, by.x = "doi", by.y = "original_doi")
-  out$evidence_level <- ifelse(out$nature == "Retraction" & nzchar(out$reasons), "established", "documentary")
+  out$evidence_level <- ifelse(out$nature == "Retraction" & !is.na(out$reasons) & nzchar(out$reasons), "established", "documentary")
   out <- out[order(out$work_id), c("work_id", "doi", "nature", "retraction_date", "retraction_doi",
                                    "reasons", "journal", "evidence_level")]
   rownames(out) <- NULL

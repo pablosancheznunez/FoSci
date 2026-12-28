@@ -9,7 +9,8 @@ fs_simulate(seed = 1, n_works = 400)
 \arguments{
 \item{seed}{Random seed; the same seed always gives the same corpus.}
 
-\item{n_works}{Number of ordinary works (planted works are added).}
+\item{n_works}{Number of ordinary works, at least 200 (planted works are
+added).}
 }
 \value{
 An \code{fs_corpus} with provenance \code{simulated = TRUE} and an attribute
@@ -27,7 +28,17 @@ titles and abstracts are fictitious. Planted cases:
 \item journals \code{S7} and \code{S8} cite each other far above expectation;
 \item twelve works share a template title, four of them with tortured phrases;
 \item four further works contain tortured phrases;
-\item author \code{A999} publishes 30 works in 2022.
+\item author \code{A999} publishes 30 works in 2022;
+\item three works share most of their abstract and four their references;
+\item two works contain text left by a chatbot;
+\item five works are association studies of the same open dataset;
+\item journal \code{S9} grows from 8 to 45 works in one year;
+\item journal \code{S10} has the name of \code{S1} and an impossible ISSN;
+\item journal \code{S2} accepts most works within three weeks, and two works are
+accepted in three days;
+\item one work has an author with six institutions, three works by different
+authors have the same contact address, and five lack most declarations;
+\item authors \code{A901} and \code{A902} cite each other.
 }
 }
 \examples{

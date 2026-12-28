@@ -21,6 +21,7 @@ accusatory_terms <- c("fraud", "fraudulent", "misconduct", "fabricat\\w*", "fals
 fs_check_wording <- function(text, evidence_level) {
   evidence_level <- match.arg(evidence_level, evidence_levels)
   if (evidence_level %in% c("documentary", "established")) return(character())
+  text <- paste(text, collapse = " ")
   hits <- vapply(accusatory_terms, function(p) grepl(paste0("\\b", p, "\\b"), text, ignore.case = TRUE, perl = TRUE), TRUE)
   m <- regmatches(text, gregexpr(paste0("\\b(", paste(accusatory_terms[hits], collapse = "|"), ")\\b"),
                                  text, ignore.case = TRUE, perl = TRUE))[[1]]
@@ -99,11 +100,23 @@ fs_case_add <- function(case, unit_id, claim, evidence_level, source = NA_charac
            "). Describe what was observed.", call. = FALSE)
     }
   }
+  case_append(case, unit_type, unit_id, claim, evidence_level, paste(source, collapse = "; "),
+              paste(alternatives, collapse = " | "))
+}
+
+case_append <- function(case, unit_type, unit_id, claim, evidence_level, source, alternatives) {
   case$items <- rbind(case$items, data.frame(
     unit_type = unit_type, unit_id = unit_id, claim = claim, evidence_level = evidence_level,
-    source = paste(source, collapse = "; "), alternatives = paste(alternatives, collapse = " | "),
-    added_at = utc_now(), stringsAsFactors = FALSE))
+    source = source, alternatives = alternatives, added_at = utc_now(), stringsAsFactors = FALSE))
   case
+}
+
+# What a row of a signal table shows, in words.
+signal_claim <- function(s) {
+  if (!nrow(s)) return(character())
+  numbers <- paste0("observed ", signif(s$observed, 3),
+                    ifelse(is.na(s$expected), "", paste0(", expected ", signif(s$expected, 3))))
+  paste0(s$signal, " (method ", s$method_version, "): ", ifelse(is.na(s$detail), numbers, s$detail))
 }
 
 #' @rdname fs_case
@@ -112,14 +125,11 @@ fs_case_add <- function(case, unit_id, claim, evidence_level, source = NA_charac
 fs_case_add_signals <- function(case, signals) {
   if (!inherits(case, "fs_case")) stop("`case` must come from fs_case().", call. = FALSE)
   f <- signals[signals$flagged %in% TRUE, , drop = FALSE]
-  for (i in seq_len(nrow(f))) {
-    claim <- paste0(f$signal[i], " (method ", f$method_version[i], "): ",
-                    if (is.na(f$detail[i])) sprintf("observed %.3g, expected %.3g", f$observed[i], f$expected[i]) else f$detail[i])
-    case <- fs_case_add(case, f$unit_id[i], claim, f$evidence_level[i],
-                        source = "FoSci computation", alternatives = f$alternatives[i],
-                        unit_type = f$unit_type[i])
-  }
-  case
+  if (!nrow(f)) return(case)
+  # Computed claims quote the text they found, which may contain words that
+  # fs_case_add() refuses in a claim written by a person.
+  case_append(case, f$unit_type, f$unit_id, signal_claim(f), f$evidence_level, "FoSci computation",
+              f$alternatives)
 }
 
 #' @export
@@ -159,8 +169,8 @@ fs_report <- function(x, path, corpus = NULL, title = NULL) {
   } else if (inherits(x, "fs_signals")) {
     f <- x[x$flagged %in% TRUE, , drop = FALSE]
     items <- data.frame(unit_type = f$unit_type, unit_id = f$unit_id,
-                        claim = paste0(f$signal, ": ", ifelse(is.na(f$detail), "", f$detail)),
-                        evidence_level = f$evidence_level, source = "FoSci computation",
+                        claim = signal_claim(f), evidence_level = f$evidence_level,
+                        source = rep("FoSci computation", nrow(f)),
                         alternatives = f$alternatives, stringsAsFactors = FALSE)
     title <- title %||% "Integrity signals"
     question <- NA_character_
@@ -191,13 +201,14 @@ fs_report <- function(x, path, corpus = NULL, title = NULL) {
     "<h2>Provenance</h2><ul>",
     "<li>Generated: ", utc_now(), " with FoSci ", as.character(utils::packageVersion("FoSci")), " on ", html_escape(R.version.string), "</li>",
     if (length(prov)) paste0("<li>Data: ", html_escape(paste(names(prov), unlist(lapply(prov, paste, collapse = ", ")), sep = " = ", collapse = "; ")), "</li>"),
-    if (inherits(x, "fs_signals")) paste0("<li>Methods: ", html_escape(paste(unique(paste0(x$signal, "@", x$method_version)), collapse = ", ")), "</li>"),
+    if (inherits(x, "fs_signals") && nrow(x)) paste0("<li>Methods: ", html_escape(paste(unique(paste0(x$signal, "@", x$method_version)), collapse = ", ")), "</li>"),
     "</ul><h2>Limitations</h2><ul>",
     "<li>Baselines come from the corpus analysed, not from the whole field; coverage of the database shapes every result.</li>",
     "<li>Disciplines, languages, regions and publication types differ legitimately in the features measured.</li>",
-    "<li>Thresholds are validated on simulated and documented benchmark cases; their error rates in other corpora are unknown.</li>",
+    "<li>Most works with problems leave no signal in these data: the absence of signals means nothing.</li>",
+    "<li>Testing many units and signals flags some by chance.</li>",
     "</ul></body></html>"
   )
-  writeLines(html, path, useBytes = TRUE)
+  writeLines(enc2utf8(html), path, useBytes = TRUE)
   invisible(path)
 }

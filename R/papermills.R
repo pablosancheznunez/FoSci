@@ -17,8 +17,10 @@
 #' [fs_link_retractions()]), including whether the notice states a paper mill
 #' as a reason.
 #'
-#' Image duplication, another frequent feature, is checked with the reproimage
-#' package on the article images and added to a case.
+#' When a work has several notices, a retraction is shown before other notices
+#' and the reasons of all of them are joined.
+#'
+#' To combine any other signals, use [fs_converge()].
 #'
 #' @param corpus An `fs_corpus`.
 #' @param retractions Optional result of [fs_link_retractions()].
@@ -49,6 +51,11 @@ fs_pm_screen <- function(corpus, retractions = NULL, ...) {
                     n_signals = n, evidence_level = ifelse(n >= 2, "pattern", "signal"),
                     stringsAsFactors = FALSE)[keep, , drop = FALSE]
   if (!is.null(retractions)) {
+    rank <- order(retractions$work_id, retractions$nature != "Retraction")
+    retractions <- retractions[rank, , drop = FALSE]
+    all_reasons <- vapply(split(retractions$reasons, retractions$work_id),
+                          function(r) paste(unique(r[nzchar(r)]), collapse = ";"), "")
+    retractions$reasons <- unname(all_reasons[retractions$work_id])
     i <- match(out$work_id, retractions$work_id)
     out$notice <- retractions$nature[i]
     out$notice_reasons <- retractions$reasons[i]

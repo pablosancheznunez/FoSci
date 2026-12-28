@@ -18,7 +18,8 @@
 fs_signal_retractions <- function(corpus, by = c("source_id", "publisher"), min_works = 20, conf = 0.95) {
   check_corpus(corpus)
   by <- match.arg(by)
-  w <- corpus$works[!is.na(corpus$works$is_retracted) & !is.na(corpus$works[[by]]), , drop = FALSE]
+  w <- corpus$works[!is.na(corpus$works$is_retracted) & !is.na(corpus$works[[by]]) &
+                      !is_notice(corpus$works$type), , drop = FALSE]
   p0 <- if (nrow(w)) mean(w$is_retracted) else NA_real_
   units <- sort(unique(w[[by]]))
   n <- vapply(units, function(u) sum(w[[by]] == u), 0)
@@ -56,13 +57,15 @@ fs_signal_retractions <- function(corpus, by = c("source_id", "publisher"), min_
 #' @param min_flow Minimum number of references for a pair or a journal to be
 #'   flagged.
 #' @param z Minimum robust z of the self-citation share.
+#' @param min_sources With fewer citing journals, self-citation shares are
+#'   reported but not judged.
 #' @return An `fs_signals` data frame.
 #' @family signals
 #' @export
 #' @examples
 #' s <- fs_signal_citation_stacking(fs_simulate(seed = 1))
 #' s[s$flagged, ]
-fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3) {
+fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3, min_sources = 8) {
   check_corpus(corpus)
   src <- stats::setNames(corpus$works$source_id, corpus$works$work_id)
   refs <- corpus$references
@@ -72,19 +75,28 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3)
   alts <- c("Journals in the same narrow specialty legitimately cite each other heavily.",
             "The corpus may cover only part of the citing field, inflating within-corpus flows.",
             "Special issues, editorial series and review journals concentrate citations.")
-  if (!nrow(refs)) return(signal_frame("citation_stacking", "1.0.0", character(), character()))
-  out_n <- table(refs$from)
-  flows <- as.data.frame(table(from = refs$from, to = refs$to), stringsAsFactors = FALSE)
-  self <- flows[flows$from == flows$to, , drop = FALSE]
-  flows <- flows[flows$from != flows$to & flows$Freq > 0, , drop = FALSE]
+  if (!nrow(refs)) return(signal_frame("citation_stacking", "1.1.0", character(), character()))
+  refs <- unique(refs[, c("work_id", "cited_id", "from", "to")])
+  units <- sort(unique(c(refs$from, refs$to)))
+  name <- corpus$works$source_name[match(units, corpus$works$source_id)]
+  name <- stats::setNames(ifelse(is.na(name), units, name), units)
+  count <- function(x) stats::setNames(tabulate(match(x, units), length(units)), units)
+  out_n <- count(refs$from)
+  self <- data.frame(from = units[out_n > 0], stringsAsFactors = FALSE)
+  self$Freq <- as.numeric(count(refs$from[refs$from == refs$to])[self$from])
   # Baseline: how much journals other than A cite B, excluding self-citations,
   # so that the flow being tested does not inflate its own expectation.
   cross <- refs[refs$from != refs$to, , drop = FALSE]
-  in_n <- table(factor(cross$to, names(out_n)))
-  cross_out <- table(factor(cross$from, names(out_n)))
+  # One row per citing and cited journal.
+  code <- (match(cross$from, units) - 1) * length(units) + match(cross$to, units)
+  pair <- sort(unique(code))
+  flows <- data.frame(from = units[(pair - 1) %/% length(units) + 1], to = units[(pair - 1) %% length(units) + 1],
+                      Freq = as.numeric(tabulate(match(code, pair), length(pair))), stringsAsFactors = FALSE)
+  in_n <- count(cross$to)
+  cross_out <- count(cross$from)
   others_to_b <- as.numeric(in_n[flows$to]) - flows$Freq
   others_total <- nrow(cross) - as.numeric(cross_out[flows$from]) -
-    vapply(flows$to, function(b) sum(cross$from == b), 0)
+    as.numeric(cross_out[flows$to])
   flows$expected <- as.numeric(cross_out[flows$from]) * pmax(others_to_b, 0.5) / pmax(others_total, 1)
   flows$ratio <- flows$Freq / flows$expected
   flows$flagged <- flows$ratio >= ratio & flows$Freq >= min_flow
@@ -92,7 +104,8 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3)
   reverse <- paste(flows$to, flows$from, sep = "->")
   recip <- flows$flagged & reverse %in% key[flows$flagged]
   pairs <- signal_frame(
-    "citation_stacking", "1.0.0", "source_pair", key, NA_character_,
+    "citation_stacking", "1.1.0", "source_pair", key,
+    unname(paste(name[flows$from], name[flows$to], sep = " -> ")),
     observed = flows$Freq, expected = flows$expected, statistic = flows$ratio,
     n = as.numeric(out_n[flows$from]), flagged = flows$flagged,
     detail = ifelse(recip, "reciprocal", ifelse(flows$flagged, "one-way", NA_character_)),
@@ -100,11 +113,12 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3)
   )
   self$out <- as.numeric(out_n[self$from])
   self$share <- self$Freq / self$out
-  zs <- robust_z(self$share)
+  # A robust z needs enough journals to compare with.
+  zs <- if (nrow(self) >= min_sources) robust_z(self$share) else rep(NA_real_, nrow(self))
   selfs <- signal_frame(
-    "citation_stacking", "1.0.0", "source", self$from, NA_character_,
+    "citation_stacking", "1.1.0", "source", self$from, unname(name[self$from]),
     observed = self$share, expected = stats::median(self$share), statistic = zs, n = self$out,
-    flagged = zs >= z & self$Freq >= min_flow, detail = "journal self-citation share",
+    flagged = ifelse(is.na(zs), NA, zs >= z & self$Freq >= min_flow), detail = "journal self-citation share",
     alternatives = alts
   )
   bind_signals(pairs, selfs)
@@ -114,68 +128,37 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3)
 #'
 #' Finds groups of works whose titles are near-duplicates: the same sentence
 #' frame with a few words swapped, a known feature of paper mill output.
-#' Titles are compared by the Jaccard similarity of their character 4-grams;
+#' Titles are compared by the Jaccard similarity of their character 4-grams,
+#' in any script, ignoring mark-up and prefixes such as "RETRACTED:";
 #' pairs at or above `threshold` are linked and groups of at least
 #' `min_cluster` works are reported, one row per work.
 #'
 #' @inheritParams fs_signal_retractions
 #' @param threshold Minimum Jaccard similarity of two titles.
 #' @param min_cluster Minimum number of works in a group.
-#' @param max_df 4-grams present in more than this share of titles are
-#'   ignored, because they carry no information.
+#' @param min_chars Shorter titles are not compared: "Editorial" or "Book
+#'   review" repeat for obvious reasons.
 #' @return An `fs_signals` data frame with one row per work in a group; the
 #'   group is named in `detail`.
 #' @family signals
 #' @export
 #' @examples
 #' fs_signal_title_templates(fs_simulate(seed = 1))
-fs_signal_title_templates <- function(corpus, threshold = 0.5, min_cluster = 3, max_df = 0.2) {
+fs_signal_title_templates <- function(corpus, threshold = 0.5, min_cluster = 3, min_chars = 25) {
   check_corpus(corpus)
-  w <- corpus$works[!is.na(corpus$works$title) & nzchar(corpus$works$title), , drop = FALSE]
   alts <- c("Conference series and journals with standard title formats.",
             "Serial works by the same team (parts I, II, III) or translations.",
             "Duplicate records of the same work in the database.")
-  empty <- signal_frame("title_templates", "1.0.0", character(), character())
-  if (nrow(w) < 2) return(empty)
-  norm <- gsub("\\s+", " ", gsub("[^a-z0-9 ]", " ", tolower(w$title)))
-  sh <- lapply(norm, function(t) {
-    if (nchar(t) < 4) return(character())
-    unique(substring(t, 1:(nchar(t) - 3), 4:nchar(t)))
-  })
-  size <- lengths(sh)
-  idx <- data.frame(doc = rep(seq_along(sh), size), g = unlist(sh), stringsAsFactors = FALSE)
-  df <- table(idx$g)
-  idx <- idx[idx$g %in% names(df)[df >= 2 & df <= max(2, max_df * nrow(w))], , drop = FALSE]
-  by_g <- split(idx$doc, idx$g)
-  pair_list <- lapply(by_g, function(d) if (length(d) > 1) t(utils::combn(sort(d), 2)) else NULL)
-  pairs <- do.call(rbind, pair_list)
-  if (is.null(pairs)) return(empty)
-  pk <- paste(pairs[, 1], pairs[, 2])
-  inter <- table(pk)
-  ab <- do.call(rbind, strsplit(names(inter), " ", fixed = TRUE))
-  a <- as.integer(ab[, 1])
-  b <- as.integer(ab[, 2])
-  jac <- as.numeric(inter) / (size[a] + size[b] - as.numeric(inter))
-  keep <- jac >= threshold
-  if (!any(keep)) return(empty)
-  a <- a[keep]
-  b <- b[keep]
-  jac <- jac[keep]
-  nodes <- as.character(sort(unique(c(a, b))))
-  comp <- components(nodes, as.character(a), as.character(b))
-  sizes <- table(comp)
-  big <- names(sizes)[sizes >= min_cluster]
-  if (!length(big)) return(empty)
-  members <- as.integer(nodes[comp %in% big])
-  cl <- comp[comp %in% big]
-  cluster_name <- paste0("T", match(cl, sort(unique(cl))))
-  mean_sim <- vapply(members, function(m) mean(jac[a == m | b == m]), 0)
+  norm <- sub("^(retracted|withdrawn)( article| paper| chapter)? ", "", plain_text(corpus$works$title))
+  keep <- !is.na(corpus$works$title) & !is_notice(corpus$works$type) & nchar(norm) >= max(4, min_chars)
+  w <- corpus$works[keep, , drop = FALSE]
+  norm <- norm[keep]
+  grams <- lapply(norm, function(t) unique(substring(t, 1:(nchar(t) - 3), 4:nchar(t))))
+  g <- similar_groups(similar_pairs(grams, threshold), min_cluster)
   signal_frame(
-    "title_templates", "1.0.0", "work", w$work_id[members], w$title[members],
-    observed = mean_sim, expected = NA_real_, statistic = mean_sim,
-    n = as.integer(sizes[cl]), flagged = TRUE,
-    detail = paste0("group ", cluster_name, " (", as.integer(sizes[cl]), " works)"),
-    alternatives = alts
+    "title_templates", "1.1.0", "work", w$work_id[g$item], w$title[g$item],
+    observed = g$similarity, statistic = g$similarity, n = g$size, flagged = TRUE,
+    detail = sprintf("group T%d (%d works)", g$group, g$size), alternatives = alts
   )
 }
 
@@ -201,32 +184,39 @@ fs_signal_tortured_phrases <- function(corpus, phrases = fs_tortured_phrases()) 
   if (!is.data.frame(phrases) || !all(c("tortured", "expected") %in% names(phrases))) {
     stop("`phrases` needs columns `tortured` and `expected`.", call. = FALSE)
   }
+  phrase_signal(corpus, phrases$tortured, phrases$expected, "tortured_phrases", "1.1.0",
+                c("Machine translation or writing in a second language.",
+                  "Legitimate use of the phrase in its own sense.",
+                  "OCR or metadata errors in the title or abstract."))
+}
+
+# One row per work whose text contains any of the phrases.
+phrase_signal <- function(corpus, phrases, meaning, signal, version, alternatives) {
   w <- corpus$works
-  text <- tolower(paste(ifelse(is.na(w$title), "", w$title), ifelse(is.na(w$abstract), "", w$abstract)))
-  screened <- nzchar(trimws(text))
-  pats <- paste0("\\b", gsub("([.()+*?^$\\[\\]|\\\\])", "\\\\\\1", tolower(phrases$tortured)), "\\b")
-  hits <- lapply(text, function(t) which(vapply(pats, grepl, TRUE, x = t, perl = TRUE)))
-  found <- which(lengths(hits) > 0 & screened)
+  text <- work_text(w)
+  hits <- phrase_hits(text, phrases)
+  by_work <- split(hits$phrase, hits$text)
+  found <- as.integer(names(by_work))
   out <- signal_frame(
-    "tortured_phrases", "1.0.0", "work", w$work_id[found], w$title[found],
-    observed = lengths(hits[found]), n = lengths(hits[found]), flagged = TRUE,
-    detail = vapply(hits[found], function(h) {
-      paste0("\"", phrases$tortured[h], "\" (for \"", phrases$expected[h], "\")", collapse = "; ")
-    }, ""),
-    alternatives = c("Machine translation or writing in a second language.",
-                     "Legitimate use of the phrase in its own sense.",
-                     "OCR or metadata errors in the title or abstract.")
+    signal, version, "work", w$work_id[found], w$title[found],
+    observed = lengths(by_work, use.names = FALSE), n = lengths(by_work, use.names = FALSE), flagged = TRUE,
+    detail = vapply(by_work, function(h) {
+      paste0("\"", phrases[h], "\" (for \"", meaning[h], "\")", collapse = "; ")
+    }, "", USE.NAMES = FALSE),
+    alternatives = alternatives
   )
-  attr(out, "not_screened") <- sum(!screened)
+  attr(out, "not_screened") <- sum(!nzchar(text))
   out
 }
 
 #' Tortured phrase dictionary
 #'
-#' A small, documented starting list of tortured phrases from the literature
-#' that introduced the concept. It is illustrative, not exhaustive: pass your
-#' own list, for example from the Problematic Paper Screener, to
-#' [fs_signal_tortured_phrases()].
+#' A small starting list of tortured phrases. `source` says where each comes
+#' from: Table 1 of the article that introduced the concept, or a compilation of
+#' further synonym swaps that are not in that table. Phrases of the table that
+#' are also ordinary English ("huge information") are left out. The list is
+#' illustrative, not exhaustive: pass your own, for example from the
+#' Problematic Paper Screener, to [fs_signal_tortured_phrases()].
 #'
 #' @return A data frame with columns `tortured`, `expected` and `source`.
 #' @references Cabanac, G., Labbé, C. and Magazinov, A. (2021). Tortured
@@ -241,7 +231,9 @@ fs_tortured_phrases <- function() extdata_csv("tortured_phrases.csv")
 #'
 #' Counts works per author and year and flags author-years far above the
 #' corpus distribution (robust z of at least `z` and at least `min_works`
-#' works). This signal concerns individuals, so it only runs with
+#' works). When more than half of the author-years have the same count, the
+#' median absolute deviation is zero and the standard deviation is used
+#' instead, which makes the signal less sensitive. This signal concerns individuals, so it only runs with
 #' `include_individuals = TRUE`, and its results must not be published as a
 #' list of names: high productivity has many legitimate causes.
 #'
@@ -258,12 +250,10 @@ fs_tortured_phrases <- function() extdata_csv("tortured_phrases.csv")
 #' s[s$flagged, ]
 fs_signal_productivity <- function(corpus, include_individuals = FALSE, min_works = 10, z = 4) {
   check_corpus(corpus)
-  if (!isTRUE(include_individuals)) {
-    stop("This signal concerns individual researchers. Set `include_individuals = TRUE` to compute it, ",
-         "and do not publish its results as a list of names.", call. = FALSE)
-  }
+  check_individuals(include_individuals)
   au <- unique(corpus$authorships[!is.na(corpus$authorships$author_id), c("work_id", "author_id")])
   au$year <- corpus$works$year[match(au$work_id, corpus$works$work_id)]
+  au <- au[!is_notice(corpus$works$type[match(au$work_id, corpus$works$work_id)]), , drop = FALSE]
   au <- au[!is.na(au$year), , drop = FALSE]
   if (!nrow(au)) return(signal_frame("productivity", "1.0.0", character(), character()))
   counts <- stats::aggregate(work_id ~ author_id + year, data = au, FUN = length)
@@ -282,9 +272,9 @@ fs_signal_productivity <- function(corpus, include_individuals = FALSE, min_work
 
 #' Compute all signals for a corpus
 #'
-#' Runs every signal that does not concern individual people:
-#' [fs_signal_retractions()], [fs_signal_citation_stacking()],
-#' [fs_signal_title_templates()] and [fs_signal_tortured_phrases()].
+#' Runs every signal that needs only the corpus and does not concern individual
+#' people. Signals that need optional columns ([fs_corpus()]) are skipped when
+#' the corpus lacks them; `attr(x, "skipped")` names them.
 #'
 #' Every signal function returns the same columns:
 #'
@@ -298,29 +288,57 @@ fs_signal_productivity <- function(corpus, include_individuals = FALSE, min_work
 #' * `detail`, `alternatives`: what was found and how else it can be
 #'   explained.
 #'
-#' Rows are ordered by unit identifier, never by score.
+#' Records of type retraction, erratum, paratext and the like are notices about
+#' works, not works, and are left out of the signals they would distort.
+#'
+#' Rows are ordered by unit identifier, never by score. The more signals are
+#' computed, the more units are flagged by chance.
 #'
 #' @inheritParams fs_signal_retractions
-#' @param ... Not used.
+#' @param signals Names of the signals to compute; by default all. To change
+#'   thresholds, call the signal functions themselves.
 #' @return An `fs_signals` data frame.
 #' @family signals
+#' @seealso [fs_threats()] for what each signal is meant to find.
 #' @export
 #' @examples
 #' s <- fs_signals(fs_simulate(seed = 1))
 #' s
-#' table(s$signal, s$flagged)
-fs_signals <- function(corpus, ...) {
+#' attr(s, "skipped")
+fs_signals <- function(corpus, signals = NULL) {
   check_corpus(corpus)
-  bind_signals(fs_signal_retractions(corpus), fs_signal_citation_stacking(corpus),
-               fs_signal_title_templates(corpus), fs_signal_tortured_phrases(corpus))
+  available <- list(
+    retractions = fs_signal_retractions, citation_stacking = fs_signal_citation_stacking,
+    title_templates = fs_signal_title_templates, tortured_phrases = fs_signal_tortured_phrases,
+    text_overlap = fs_signal_text_overlap, shared_references = fs_signal_shared_references,
+    ai_text = fs_signal_ai_text, open_data = fs_signal_open_data,
+    source_growth = fs_signal_source_growth, affiliations = fs_signal_affiliations,
+    journal_identity = fs_signal_journal_identity, review_times = fs_signal_review_times,
+    trust_markers = fs_signal_trust_markers, contacts = fs_signal_contacts
+  )
+  signals <- signals %||% names(available)
+  unknown <- setdiff(signals, names(available))
+  if (length(unknown)) {
+    stop("Unknown signal(s): ", paste(unknown, collapse = ", "), ". Available: ",
+         paste(names(available), collapse = ", "), ".", call. = FALSE)
+  }
+  has <- function(table, columns) all(columns %in% names(corpus[[table]]))
+  ready <- c(review_times = has("works", c("received", "accepted")), trust_markers = has("works", "full_text"),
+             contacts = has("authorships", "email"))
+  skipped <- intersect(signals, names(ready)[!ready])
+  out <- do.call(bind_signals, lapply(available[setdiff(signals, skipped)], function(f) f(corpus)))
+  attr(out, "skipped") <- skipped
+  out
 }
 
 bind_signals <- function(...) {
-  parts <- Filter(function(x) nrow(x) > 0, list(...))
-  if (!length(parts)) return(signal_frame("none", "1.0.0", character(), character()))
-  out <- do.call(rbind, lapply(parts, as.data.frame))
+  all_parts <- unname(list(...))
+  parts <- Filter(function(x) nrow(x) > 0, all_parts)
+  out <- if (length(parts)) do.call(rbind, lapply(parts, as.data.frame)) else
+    as.data.frame(signal_frame("none", "1.0.0", character(), character()))
   rownames(out) <- NULL
-  structure(out, class = c("fs_signals", "data.frame"))
+  structure(out, class = c("fs_signals", "data.frame"),
+            computed = unique(unlist(lapply(all_parts, attr, "computed"))))
 }
 
 check_corpus <- function(corpus) {
@@ -334,6 +352,9 @@ print.fs_signals <- function(x, ...) {
   if (nrow(x)) {
     tab <- table(x$signal, factor(x$flagged, c(TRUE, FALSE), c("flagged", "not flagged")))
     print(tab)
+  }
+  if (length(attr(x, "skipped"))) {
+    cat("Not computed, the corpus lacks the data: ", paste(attr(x, "skipped"), collapse = ", "), "\n", sep = "")
   }
   cat("Signals are not evidence of misconduct; see the `alternatives` column.\n")
   invisible(x)

@@ -8,10 +8,21 @@
 #' * journals `S7` and `S8` cite each other far above expectation;
 #' * twelve works share a template title, four of them with tortured phrases;
 #' * four further works contain tortured phrases;
-#' * author `A999` publishes 30 works in 2022.
+#' * author `A999` publishes 30 works in 2022;
+#' * three works share most of their abstract and four their references;
+#' * two works contain text left by a chatbot;
+#' * five works are association studies of the same open dataset;
+#' * journal `S9` grows from 8 to 45 works in one year;
+#' * journal `S10` has the name of `S1` and an impossible ISSN;
+#' * journal `S2` accepts most works within three weeks, and two works are
+#'   accepted in three days;
+#' * one work has an author with six institutions, three works by different
+#'   authors have the same contact address, and five lack most declarations;
+#' * authors `A901` and `A902` cite each other.
 #'
 #' @param seed Random seed; the same seed always gives the same corpus.
-#' @param n_works Number of ordinary works (planted works are added).
+#' @param n_works Number of ordinary works, at least 200 (planted works are
+#'   added).
 #' @return An `fs_corpus` with provenance `simulated = TRUE` and an attribute
 #'   `"truth"`: a data frame with columns `signal`, `unit_type` and `unit_id`
 #'   listing the planted positives.
@@ -20,6 +31,9 @@
 #' x <- fs_simulate(seed = 1)
 #' attr(x, "truth")
 fs_simulate <- function(seed = 1, n_works = 400) {
+  if (!is.numeric(n_works) || length(n_works) != 1L || is.na(n_works) || n_works < 200) {
+    stop("`n_works` must be at least 200, so that the planted cases stand out.", call. = FALSE)
+  }
   old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
   on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old, envir = globalenv()))
   set.seed(seed)
@@ -101,7 +115,13 @@ fs_simulate <- function(seed = 1, n_works = 400) {
     data.frame(work_id = works$work_id[i], cited_id = unique(cited), stringsAsFactors = FALSE)
   }))
 
+  more <- plant_more(works, authorships, references, words, authors)
+  works <- more$works
+  authorships <- more$authorships
+  references <- more$references
+
   truth <- rbind(
+    more$truth,
     data.frame(signal = "retractions", unit_type = "source", unit_id = "S3"),
     data.frame(signal = "citation_stacking", unit_type = "source_pair", unit_id = c("S7->S8", "S8->S7")),
     data.frame(signal = "title_templates", unit_type = "work", unit_id = tpl$work_id),
@@ -114,6 +134,102 @@ fs_simulate <- function(seed = 1, n_works = 400) {
   corpus
 }
 
+# The planted cases of the signals added in version 0.2.0. They are drawn after
+# everything else, so the rest of the corpus is the same as in version 0.1.0.
+plant_more <- function(works, authorships, references, words, authors) {
+  n_ordinary <- nrow(works)
+  text <- function(n) paste(sample(words, n, replace = TRUE), collapse = " ")
+  title <- function() {
+    t <- paste(sample(words, 7), collapse = " ")
+    paste0(toupper(substr(t, 1, 1)), substring(t, 2))
+  }
+  new_works <- function(prefix, n, source, year = NULL) {
+    data.frame(work_id = sprintf("W9%d%02d", prefix, seq_len(n)), doi = sprintf("10.9999/sim.%d.%d", prefix, seq_len(n)),
+               title = vapply(seq_len(n), function(i) title(), ""),
+               abstract = vapply(seq_len(n), function(i) text(40), ""),
+               year = year %||% sample(2018:2023, n, TRUE), type = "article",
+               source_id = rep_len(source, n), source_name = paste("Journal", rep_len(source, n)),
+               publisher = "Publisher P1", is_retracted = FALSE, cited_by_count = 5L, stringsAsFactors = FALSE)
+  }
+  overlap <- new_works(1, 3, c("S1", "S2", "S4"))
+  shared <- text(60)
+  overlap$abstract <- vapply(1:3, function(i) paste(shared, text(8)), "")
+  same_refs <- new_works(2, 4, c("S4", "S5", "S6", "S1"))
+  chatbot <- new_works(3, 2, c("S5", "S6"))
+  chatbot$abstract <- paste(chatbot$abstract, c("As an AI language model, I cannot", "Regenerate response"))
+  open_data <- new_works(4, 5, c("S4", "S5", "S6", "S1", "S2"))
+  open_data$title <- c("Association between dietary zinc and hearing loss in adults",
+                       "Nonlinear relationship of the triglyceride index with kidney stones",
+                       "Is sleep duration associated with gallstones? A cross-sectional study",
+                       "Links between urinary metals and depressive symptoms among women",
+                       "Correlation of vitamin K intake with periodontitis: a population survey")
+  open_data$abstract <- paste("We used data from NHANES 2007-2018.", open_data$abstract)
+  growth <- new_works(5, 53, "S9", rep(2021:2022, c(8, 45)))
+  clone <- new_works(6, 5, "S10")
+  clone$source_name <- "Journal S1"
+  mutual <- new_works(7, 12, c("S1", "S4", "S5"))
+  added <- rbind(overlap, same_refs, chatbot, open_data, growth, clone, mutual)
+  works <- rbind(works, added)
+
+  number <- match(works$source_id, paste0("S", 1:10))
+  # The last one has a wrong check digit.
+  issn <- c("99990016", "99990024", "99990032", "99990040", "99990059", "99990067", "99990075", "99990083",
+            "99990091", "99990100")
+  works$issn <- sub("^(.{4})", "\\1-", issn)[number]
+  received <- as.Date(paste0(works$year, "-01-15")) + sample(0:150, nrow(works), TRUE)
+  days <- sample(40:200, nrow(works), TRUE)
+  fast <- works$source_id == "S2" & stats::runif(nrow(works)) < 0.6
+  days[fast] <- sample(9:20, sum(fast), TRUE)
+  days[1:2] <- 3L
+  works$received <- received
+  works$accepted <- received + days
+  works$full_text <- paste("Funding: Agency F. Competing interests: none. Data availability: repository D.",
+                           "Author contributions: all.")
+  silent <- 11:15
+  works$full_text[silent] <- "Author contributions: all."
+
+  people <- do.call(rbind, lapply(added$work_id, function(w) {
+    data.frame(work_id = w, author_id = sample(authors, 3), position = c("first", "middle", "last"),
+               stringsAsFactors = FALSE)
+  }))
+  # Different authors for the works that share references and address.
+  people$author_id[people$work_id %in% same_refs$work_id] <- sample(authors, 12)
+  people$author_id[people$work_id %in% mutual$work_id & people$position == "first"] <- rep(c("A901", "A902"), each = 6)
+  people$author_name <- paste("Author", people$author_id)
+  people$institution_id <- paste0("I", sample(1:40, nrow(people), TRUE))
+  people$ror <- NA_character_
+  people$country_code <- "ES"
+  many <- authorships[rep(which(authorships$work_id == "W0010")[1], 5), ]
+  many$institution_id <- paste0("I", 41:45)
+  authorships <- rbind(authorships, people[, names(authorships)], many)
+  rownames(authorships) <- NULL
+  authorships$email <- paste0(tolower(authorships$author_id), "@example.org")
+  authorships$email[authorships$work_id %in% same_refs$work_id[1:3] & authorships$position == "last"] <- "papers@example.com"
+
+  pool <- works$work_id[seq_len(n_ordinary)]
+  cites <- lapply(added$work_id, function(w) sample(pool, 15))
+  names(cites) <- added$work_id
+  common <- sample(pool, 14)
+  for (w in same_refs$work_id) cites[[w]] <- c(common, sample(setdiff(pool, common), 1))
+  for (i in 1:12) {
+    other <- if (i <= 6) mutual$work_id[7:12] else mutual$work_id[1:6]
+    cites[[mutual$work_id[i]]] <- c(other, sample(pool, 9))
+  }
+  references <- rbind(references, data.frame(work_id = rep(added$work_id, each = 15),
+                                             cited_id = unlist(cites, use.names = FALSE), stringsAsFactors = FALSE))
+
+  known <- function(signal, unit_type, unit_id) data.frame(signal, unit_type, unit_id, stringsAsFactors = FALSE)
+  truth <- rbind(
+    known("text_overlap", "work", overlap$work_id), known("shared_references", "work", same_refs$work_id),
+    known("ai_text", "work", chatbot$work_id), known("open_data", "work", open_data$work_id),
+    known("source_growth", "source_year", "S9@2022"), known("journal_identity", "source", c("S1", "S10")),
+    known("review_times", "source", "S2"), known("review_times", "work", works$work_id[1:2]),
+    known("affiliations", "work", "W0010"), known("contacts", "work", same_refs$work_id[1:3]),
+    known("trust_markers", "work", works$work_id[silent]), known("author_citations", "author_pair", "A901<->A902")
+  )
+  list(works = works, authorships = authorships, references = references, truth = truth)
+}
+
 #' Validate signals against known outcomes
 #'
 #' Compares the flagged rows of a signal table with a list of known positives
@@ -123,7 +239,8 @@ fs_simulate <- function(seed = 1, n_works = 400) {
 #'
 #' @param signals An `fs_signals` data frame.
 #' @param truth A data frame with columns `signal`, `unit_type` and `unit_id`.
-#' @return A data frame with one row per signal in `truth`.
+#' @return A data frame with one row per signal in `truth`. Signals that were
+#'   not computed have missing values, not a recall of zero.
 #' @export
 #' @examples
 #' x <- fs_simulate(seed = 1)
@@ -135,7 +252,14 @@ fs_validate <- function(signals, truth) {
   }
   key <- function(d) paste(d$signal, d$unit_type, d$unit_id)
   flagged <- signals[signals$flagged %in% TRUE, , drop = FALSE]
+  computed <- attr(signals, "computed")
+  if (!is.null(computed)) computed <- union(computed, unique(signals$signal))
   out <- lapply(unique(truth$signal), function(s) {
+    if (!is.null(computed) && !s %in% computed) {
+      return(data.frame(signal = s, true_positives = NA_integer_, false_positives = NA_integer_,
+                        false_negatives = NA_integer_, precision = NA_real_, recall = NA_real_,
+                        stringsAsFactors = FALSE))
+    }
     t <- key(truth[truth$signal == s, ])
     f <- key(flagged[flagged$signal == s & flagged$unit_type %in% truth$unit_type[truth$signal == s], ])
     tp <- length(intersect(t, f))

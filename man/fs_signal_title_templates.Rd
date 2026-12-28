@@ -8,7 +8,7 @@ fs_signal_title_templates(
   corpus,
   threshold = 0.5,
   min_cluster = 3,
-  max_df = 0.2
+  min_chars = 25
 )
 }
 \arguments{
@@ -18,8 +18,8 @@ fs_signal_title_templates(
 
 \item{min_cluster}{Minimum number of works in a group.}
 
-\item{max_df}{4-grams present in more than this share of titles are
-ignored, because they carry no information.}
+\item{min_chars}{Shorter titles are not compared: "Editorial" or "Book
+review" repeat for obvious reasons.}
 }
 \value{
 An \code{fs_signals} data frame with one row per work in a group; the
@@ -28,7 +28,8 @@ group is named in \code{detail}.
 \description{
 Finds groups of works whose titles are near-duplicates: the same sentence
 frame with a few words swapped, a known feature of paper mill output.
-Titles are compared by the Jaccard similarity of their character 4-grams;
+Titles are compared by the Jaccard similarity of their character 4-grams,
+in any script, ignoring mark-up and prefixes such as "RETRACTED:";
 pairs at or above \code{threshold} are linked and groups of at least
 \code{min_cluster} works are reported, one row per work.
 }
@@ -37,10 +38,27 @@ fs_signal_title_templates(fs_simulate(seed = 1))
 }
 \seealso{
 Other signals:
+\code{\link[=fs_check_images]{fs_check_images()}},
+\code{\link[=fs_check_references]{fs_check_references()}},
+\code{\link[=fs_check_regions]{fs_check_regions()}},
+\code{\link[=fs_signal_affiliations]{fs_signal_affiliations()}},
+\code{\link[=fs_signal_ai_text]{fs_signal_ai_text()}},
+\code{\link[=fs_signal_author_citations]{fs_signal_author_citations()}},
 \code{\link[=fs_signal_citation_stacking]{fs_signal_citation_stacking()}},
+\code{\link[=fs_signal_contacts]{fs_signal_contacts()}},
+\code{\link[=fs_signal_journal_identity]{fs_signal_journal_identity()}},
+\code{\link[=fs_signal_open_data]{fs_signal_open_data()}},
 \code{\link[=fs_signal_productivity]{fs_signal_productivity()}},
+\code{\link[=fs_signal_retracted_references]{fs_signal_retracted_references()}},
 \code{\link[=fs_signal_retractions]{fs_signal_retractions()}},
+\code{\link[=fs_signal_review_times]{fs_signal_review_times()}},
+\code{\link[=fs_signal_shared_references]{fs_signal_shared_references()}},
+\code{\link[=fs_signal_silent_changes]{fs_signal_silent_changes()}},
+\code{\link[=fs_signal_sneaked_references]{fs_signal_sneaked_references()}},
+\code{\link[=fs_signal_source_growth]{fs_signal_source_growth()}},
+\code{\link[=fs_signal_text_overlap]{fs_signal_text_overlap()}},
 \code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}},
-\code{\link[=fs_signals]{fs_signals()}}
+\code{\link[=fs_signals]{fs_signals()}},
+\code{\link[=fs_trust_markers]{fs_trust_markers()}}
 }
 \concept{signals}

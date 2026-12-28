@@ -15,7 +15,7 @@ First submission of FoSci.
 
 ## Notes for CRAN
 
-* Network access is used only by `fs_collect_openalex()`; its example is wrapped in `\donttest{}` and checks for an internet connection. Tests use synthetic data and never access the network.
+* Network access is used only by `fs_collect_openalex()`, `fs_add_review_dates()`, `fs_add_full_text()` and `fs_check_references()`; their examples are wrapped in `\donttest{}` and check for an internet connection. Tests use synthetic data and never access the network.
 * `fs_simulate()` sets a seed only for its own computation and restores the user's random number state on exit.
 * All example data in `inst/extdata` are synthetic; names, journals and DOIs are fictitious.
 * Examples and tests write only to `tempdir()`.

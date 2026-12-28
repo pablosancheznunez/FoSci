@@ -4,20 +4,21 @@
 \alias{fs_signals}
 \title{Compute all signals for a corpus}
 \usage{
-fs_signals(corpus, ...)
+fs_signals(corpus, signals = NULL)
 }
 \arguments{
 \item{corpus}{An \code{fs_corpus}.}
 
-\item{...}{Not used.}
+\item{signals}{Names of the signals to compute; by default all. To change
+thresholds, call the signal functions themselves.}
 }
 \value{
 An \code{fs_signals} data frame.
 }
 \description{
-Runs every signal that does not concern individual people:
-\code{\link[=fs_signal_retractions]{fs_signal_retractions()}}, \code{\link[=fs_signal_citation_stacking]{fs_signal_citation_stacking()}},
-\code{\link[=fs_signal_title_templates]{fs_signal_title_templates()}} and \code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}}.
+Runs every signal that needs only the corpus and does not concern individual
+people. Signals that need optional columns (\code{\link[=fs_corpus]{fs_corpus()}}) are skipped when
+the corpus lacks them; \code{attr(x, "skipped")} names them.
 }
 \details{
 Every signal function returns the same columns:
@@ -33,19 +34,42 @@ that thresholds can be examined;
 explained.
 }
 
-Rows are ordered by unit identifier, never by score.
+Records of type retraction, erratum, paratext and the like are notices about
+works, not works, and are left out of the signals they would distort.
+
+Rows are ordered by unit identifier, never by score. The more signals are
+computed, the more units are flagged by chance.
 }
 \examples{
 s <- fs_signals(fs_simulate(seed = 1))
 s
-table(s$signal, s$flagged)
+attr(s, "skipped")
 }
 \seealso{
+\code{\link[=fs_threats]{fs_threats()}} for what each signal is meant to find.
+
 Other signals:
+\code{\link[=fs_check_images]{fs_check_images()}},
+\code{\link[=fs_check_references]{fs_check_references()}},
+\code{\link[=fs_check_regions]{fs_check_regions()}},
+\code{\link[=fs_signal_affiliations]{fs_signal_affiliations()}},
+\code{\link[=fs_signal_ai_text]{fs_signal_ai_text()}},
+\code{\link[=fs_signal_author_citations]{fs_signal_author_citations()}},
 \code{\link[=fs_signal_citation_stacking]{fs_signal_citation_stacking()}},
+\code{\link[=fs_signal_contacts]{fs_signal_contacts()}},
+\code{\link[=fs_signal_journal_identity]{fs_signal_journal_identity()}},
+\code{\link[=fs_signal_open_data]{fs_signal_open_data()}},
 \code{\link[=fs_signal_productivity]{fs_signal_productivity()}},
+\code{\link[=fs_signal_retracted_references]{fs_signal_retracted_references()}},
 \code{\link[=fs_signal_retractions]{fs_signal_retractions()}},
+\code{\link[=fs_signal_review_times]{fs_signal_review_times()}},
+\code{\link[=fs_signal_shared_references]{fs_signal_shared_references()}},
+\code{\link[=fs_signal_silent_changes]{fs_signal_silent_changes()}},
+\code{\link[=fs_signal_sneaked_references]{fs_signal_sneaked_references()}},
+\code{\link[=fs_signal_source_growth]{fs_signal_source_growth()}},
+\code{\link[=fs_signal_text_overlap]{fs_signal_text_overlap()}},
 \code{\link[=fs_signal_title_templates]{fs_signal_title_templates()}},
-\code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}}
+\code{\link[=fs_signal_tortured_phrases]{fs_signal_tortured_phrases()}},
+\code{\link[=fs_trust_markers]{fs_trust_markers()}}
 }
 \concept{signals}
