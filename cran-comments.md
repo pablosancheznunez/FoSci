@@ -6,7 +6,8 @@ November 2026 and was withdrawn at my request, together with my other packages.
 ## Test environments
 
 * Local: Windows 11 x64, R 4.6.2 ucrt.
-* GitHub Actions: Ubuntu (R devel, release and oldrel-1) and Windows (release).
+* GitHub Actions: Ubuntu (R devel, release and oldrel-1) Windows and macOS
+  (release).
 
 ## R CMD check results
 

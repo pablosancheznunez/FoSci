@@ -66,3 +66,4 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--garnet); outlin
   .finding { gap: 1.5rem; }
   .w { grid-template-columns: 6.6rem 1fr 7rem; }
 }
+.template-home .page-header { border: 0; margin: 0; padding: 0; }
