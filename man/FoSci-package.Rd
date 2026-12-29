@@ -6,7 +6,7 @@
 \alias{FoSci-package}
 \title{FoSci: forensic scientometrics}
 \description{
-Finds signals in publication data that may deserve a closer look, and keeps
+Finds signals in research records that may deserve a closer look, and keeps
 them apart from findings. The workflow:
 }
 \details{
@@ -19,6 +19,9 @@ known outcomes.
 individuals and only run when asked explicitly.
 \item Check the numbers, images and references of single articles:
 \link{fs_checks}, \code{\link[=fs_check_images]{fs_check_images()}}, \code{\link[=fs_check_references]{fs_check_references()}}.
+\item Look beyond articles: \code{\link[=fs_signal_trials]{fs_signal_trials()}}, \code{\link[=fs_signal_awards]{fs_signal_awards()}},
+\code{\link[=fs_signal_institutions]{fs_signal_institutions()}}, \code{\link[=fs_signal_boards]{fs_signal_boards()}}, \code{\link[=fs_signal_reviews]{fs_signal_reviews()}},
+\code{\link[=fs_signal_attention]{fs_signal_attention()}}, \code{\link[=fs_check_identifiers]{fs_check_identifiers()}}.
 \item See where independent signals coincide: \code{\link[=fs_converge]{fs_converge()}},
 \code{\link[=fs_pm_screen]{fs_pm_screen()}}, \code{\link[=fs_network]{fs_network()}}.
 \item Validate thresholds: \code{\link[=fs_validate]{fs_validate()}} against a benchmark.
@@ -47,6 +50,7 @@ signal.
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://pablosancheznunez.com/FoSci/}
   \item \url{https://github.com/pablosancheznunez/FoSci}
   \item Report bugs at \url{https://github.com/pablosancheznunez/FoSci/issues}
 }

@@ -36,7 +36,7 @@ fs_check_images <- function(images, max_distance = 0.1) {
   least <- vapply(dist, min, 0)
   keep <- which(least <= max_distance)
   out <- signal_frame(
-    "images", "1.0.0", "image_pair", paste(ids[pairs[1, keep]], ids[pairs[2, keep]], sep = " ~ "),
+    "images", "1.0.0", "image_pair", paste(ids[pairs[1, keep]], ids[pairs[2, keep]], sep = " ~ ", recycle0 = TRUE),
     observed = least[keep], statistic = 1 - least[keep], n = 256L, flagged = TRUE,
     detail = sprintf("%.0f%% alike, %s", 100 * (1 - least[keep]), changes[best[keep]]),
     alternatives = c("The same control or field may be shown twice on purpose, and declared.",
@@ -51,6 +51,7 @@ read_image <- function(path) {
   type <- tolower(sub("^.*\\.", "", path))
   package <- switch(type, png = "png", jpg = , jpeg = "jpeg",
                     stop("Only PNG and JPEG files can be read: ", path, call. = FALSE))
+  if (!file.exists(path)) stop("File not found: ", path, call. = FALSE)
   if (!requireNamespace(package, quietly = TRUE)) {
     stop("Install the package ", package, " to read this file, or give the images as matrices.", call. = FALSE)
   }

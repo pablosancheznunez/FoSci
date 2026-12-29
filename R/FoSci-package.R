@@ -1,6 +1,6 @@
 #' FoSci: forensic scientometrics
 #'
-#' Finds signals in publication data that may deserve a closer look, and keeps
+#' Finds signals in research records that may deserve a closer look, and keeps
 #' them apart from findings. The workflow:
 #'
 #' 1. Build a corpus: [fs_collect_openalex()], [fs_normalise_openalex()] or
@@ -11,10 +11,13 @@
 #'    individuals and only run when asked explicitly.
 #' 3. Check the numbers, images and references of single articles:
 #'    [fs_checks], [fs_check_images()], [fs_check_references()].
-#' 4. See where independent signals coincide: [fs_converge()],
+#' 4. Look beyond articles: [fs_signal_trials()], [fs_signal_awards()],
+#'    [fs_signal_institutions()], [fs_signal_boards()], [fs_signal_reviews()],
+#'    [fs_signal_attention()], [fs_check_identifiers()].
+#' 5. See where independent signals coincide: [fs_converge()],
 #'    [fs_pm_screen()], [fs_network()].
-#' 5. Validate thresholds: [fs_validate()] against a benchmark.
-#' 6. Document: [fs_case()], [fs_case_add()] and [fs_report()].
+#' 6. Validate thresholds: [fs_validate()] against a benchmark.
+#' 7. Document: [fs_case()], [fs_case_add()] and [fs_report()].
 #'
 #' [fs_threats()] lists what the package looks for and what it misses.
 #'

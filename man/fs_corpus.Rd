@@ -16,7 +16,9 @@ query, retrieved_at); it is carried into reports.}
 An object of class \code{fs_corpus}.
 }
 \description{
-A corpus is three tables: one row per work, one row per authorship
+A work is any scholarly record with authors or references: articles,
+preprints, books, theses, conference papers, datasets or reports. A corpus is
+three tables: one row per work, one row per authorship
 (work × author × institution) and one row per reference (work cites work).
 \code{\link[=fs_normalise_openalex]{fs_normalise_openalex()}} builds one from OpenAlex; \code{fs_corpus()} builds it
 from your own tables, for example exported from Web of Science, Scopus or
@@ -42,7 +44,8 @@ and some signals use them when present:
 the signals that look for phrases;
 \item \code{works$pmid} and \code{works$pmcid}: \code{\link[=fs_add_review_dates]{fs_add_review_dates()}} and
 \code{\link[=fs_add_full_text]{fs_add_full_text()}};
-\item \code{authorships$email}: \code{\link[=fs_signal_contacts]{fs_signal_contacts()}}.
+\item \code{authorships$email}: \code{\link[=fs_signal_contacts]{fs_signal_contacts()}};
+\item \code{authorships$institution_name}: the labels of \code{\link[=fs_signal_institutions]{fs_signal_institutions()}}.
 }
 
 Identifiers are stored as text, DOIs in lower case and without

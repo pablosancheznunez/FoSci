@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use FoSci, please cite it as below."
 type: software
-title: "FoSci: forensic scientometrics, integrity signals in publication data"
-version: 0.2.0
+title: "FoSci: forensic scientometrics, integrity signals in research records"
+version: 0.3.0
 authors:
   - family-names: "Sánchez-Núñez"
     given-names: "Pablo"

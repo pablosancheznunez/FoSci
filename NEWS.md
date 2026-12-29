@@ -1,3 +1,29 @@
+# FoSci 0.3.0
+
+Beyond articles:
+
+* Clinical trials: `fs_collect_trials()` and `fs_signal_trials()` (late
+  registration, unregistered outcomes, missing results), and
+  `fs_check_baseline()` for baseline tables.
+* Funding: `fs_signal_awards()`.
+* Institutions: `fs_signal_institutions()`.
+* Editors and peer review: `fs_signal_endogeny()`, `fs_signal_boards()` and
+  `fs_signal_reviews()`.
+* Public attention: `fs_signal_attention()`.
+* Identifiers and links: `fs_check_identifiers()` (ORCID, ROR, ISSN, ISBN, DOI
+  and ClinicalTrials.gov), `fs_check_links()` and `fs_extract_links()`.
+* Literatures: `fs_signal_citation_rings()` finds rings of three or more
+  journals, and `fs_signal_excess_words()` words that suddenly spread.
+* `fs_threats()` has a column with the area of the research system.
+
+Robustness:
+
+* Text that is not UTF-8 is read as Latin-1 instead of stopping.
+* Empty identifiers count as missing, and corpora without authors work.
+* `fs_check_means()` keeps each mean with its `n` when some are missing.
+* Wrong arguments and files give errors that say what is wrong, and errors of
+  web services include their message.
+
 # FoSci 0.2.0
 
 New signals and checks:

@@ -78,16 +78,7 @@ check_reference <- function(doi, title, threshold) {
 
 # Similarity with the title of a Crossref record, with or without subtitle.
 title_similarity <- function(title, work) {
-  bigrams <- function(x) {
-    x <- gsub(" ", "", plain_text(x), fixed = TRUE)
-    if (nchar(x) < 2) return(x)
-    unique(substring(x, 1:(nchar(x) - 1), 2:nchar(x)))
-  }
-  a <- bigrams(title)
   main <- work$title[[1]]
   options <- c(main, if (length(work$subtitle)) paste(main, work$subtitle[[1]]))
-  max(vapply(options, function(o) {
-    b <- bigrams(o)
-    2 * length(intersect(a, b)) / (length(a) + length(b))
-  }, 0))
+  max(vapply(options, text_similarity, 0, b = title))
 }

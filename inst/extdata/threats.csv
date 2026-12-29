@@ -1,20 +1,28 @@
-threat,functions,needs,limits
-Paper mills,"fs_pm_screen, fs_signal_title_templates, fs_signal_shared_references, fs_signal_contacts, fs_converge","Titles, abstracts, references; e-mail addresses for contacts",Well-edited products leave no trace in metadata
-Citation cartels,"fs_signal_citation_stacking, fs_signal_author_citations, fs_network",References between works of the corpus,Rings of three or more are seen only in the network
-Hijacked journals,fs_signal_journal_identity,ISSN and names; a list of hijacked journals,Cannot tell the clone from the genuine journal
-Image manipulation,"fs_check_images, fs_check_regions","Image files, one per panel","Does not find splicing, retouching or generated images; copied regions only if the pixels are intact"
-Data manipulation,"fs_check_means, fs_check_pvalues, fs_check_digits, fs_check_duplicates",Reported results or the dataset,Careful fabrication passes all these checks
-Misuse of generative AI,fs_signal_ai_text,Title and abstract; full text finds more,Only finds text left by accident; does not estimate AI use
-Exploitation of open data,fs_signal_open_data,Titles and abstracts,Does not assess whether a finding is plausible
-Laundering of disinformation,"fs_trace_mentions, fs_signal_retracted_references","A list of mentions in news, policy or social media","Shows what a claim rests on, not why it was made"
-Tortured phrases,fs_signal_tortured_phrases,Titles and abstracts; full text finds more,Limited to the phrases on the list
-Plagiarism,"fs_signal_text_overlap, fs_compare_texts",Abstracts or texts,"Only compares texts supplied, not the whole literature; misses paraphrase"
-Review mills,"fs_compare_texts, fs_signal_review_times",Review reports; dates received and accepted,Review reports are seldom public
-Special issues and mass publication,"fs_signal_source_growth, fs_signal_review_times",All works of the journals; dates,Does not know which works belong to a special issue
-Sneaked references,fs_signal_sneaked_references,The references printed in the article,Someone has to extract the printed references
-Stealth corrections,fs_signal_silent_changes,Two versions of the corpus collected at different times,Only sees changes in metadata and abstract
-Retracted works still in use,"fs_signal_retractions, fs_link_retractions, fs_signal_retracted_references",Retraction Watch database,Databases of retractions are incomplete
-"Gift, bought or inflated authorship","fs_signal_productivity, fs_signal_affiliations, fs_network",Authors and institutions,Authorship cannot be verified from metadata
-Missing declarations,"fs_trust_markers, fs_signal_trust_markers",Full text,"Checks that a statement exists, not that it is true"
-Fabricated references,fs_check_references,DOI or title of each reference,"Books, reports and regional works are often missing from Crossref"
-Irreproducible results,none,,Not covered: needs the data and code of each study
+area,threat,functions,needs,limits
+Publications,Paper mills,"fs_pm_screen, fs_signal_title_templates, fs_signal_shared_references, fs_signal_contacts, fs_converge","Titles, abstracts, references; e-mail addresses for contacts",Well-edited products leave no trace in metadata
+Publications,Misuse of generative AI,"fs_signal_ai_text, fs_signal_excess_words",Title and abstract; full text finds more,"Finds text left by accident, or changes in a whole literature; does not estimate AI use in a work"
+Publications,Tortured phrases,fs_signal_tortured_phrases,Titles and abstracts; full text finds more,Limited to the phrases on the list
+Publications,Plagiarism,"fs_signal_text_overlap, fs_compare_texts",Abstracts or texts,"Only compares texts supplied, not the whole literature; misses paraphrase"
+Publications,Stealth corrections,fs_signal_silent_changes,Two versions of the corpus collected at different times,Only sees changes in metadata and abstract
+Publications,Missing declarations,"fs_trust_markers, fs_signal_trust_markers",Full text,"Checks that a statement exists, not that it is true"
+Citations,Citation cartels,"fs_signal_citation_stacking, fs_signal_citation_rings, fs_signal_author_citations, fs_network",References between works of the corpus,"Rings are found between journals, not between authors"
+Citations,Sneaked references,fs_signal_sneaked_references,The references printed in the article,Someone has to extract the printed references
+Citations,Retracted works still in use,"fs_signal_retractions, fs_link_retractions, fs_signal_retracted_references",Retraction Watch database,Databases of retractions are incomplete
+Citations,Fabricated references,fs_check_references,DOI or title of each reference,"Books, reports and regional works are often missing from Crossref"
+Journals,Hijacked journals,fs_signal_journal_identity,ISSN and names; a list of hijacked journals,Cannot tell the clone from the genuine journal
+Journals,Special issues and mass publication,"fs_signal_source_growth, fs_signal_review_times",All works of the journals; dates,Does not know which works belong to a special issue
+Journals,Editorial favouritism,"fs_signal_endogeny, fs_signal_boards",Authors; lists of editorial boards,Board lists have to be collected by hand
+Peer review,Review mills,"fs_signal_reviews, fs_compare_texts, fs_signal_review_times",Review reports; dates received and accepted,Review reports are seldom public
+Authors and institutions,"Gift, bought or inflated authorship","fs_signal_productivity, fs_signal_affiliations, fs_network",Authors and institutions,Authorship cannot be verified from metadata
+Authors and institutions,Gaming of rankings,"fs_signal_institutions, fs_signal_affiliations",Institutions of the authors,Does not see payments or contracts
+Authors and institutions,False identities,"fs_check_identifiers, fs_signal_contacts","ORCID, ROR and other identifiers; e-mail addresses",A well-formed identifier may not exist or belong to someone else
+Data and images,Image manipulation,"fs_check_images, fs_check_regions","Image files, one per panel","Does not find splicing, retouching or generated images; copied regions only if the pixels are intact"
+Data and images,Data manipulation,"fs_check_means, fs_check_pvalues, fs_check_digits, fs_check_duplicates, fs_check_baseline",Reported results or the dataset,Careful fabrication passes all these checks
+Data and images,Exploitation of open data,fs_signal_open_data,Titles and abstracts,Does not assess whether a finding is plausible
+Data and images,Irreproducible results,none,,Not covered: needs the data and code of each study
+Data and images,Data and code that are not where they should be,"fs_check_links, fs_extract_links",Addresses in the articles,Does not open the files
+Clinical trials,"Late registration, hidden results and switched outcomes","fs_collect_trials, fs_signal_trials, fs_check_baseline",ClinicalTrials.gov numbers; outcomes and baseline tables of the articles,Other registries have to be supplied as a table; the history of changes is not read
+Funding,Grants cited by unrelated works,fs_signal_awards,Grant numbers of each work,Does not check whether the grant exists
+Society,Laundering of disinformation,"fs_trace_mentions, fs_signal_retracted_references","A list of mentions in news, policy or social media","Shows what a claim rests on, not why it was made"
+Society,Artificial attention,fs_signal_attention,Mentions with account and date,Does not identify who is behind the accounts
+Society,"Patents, policies and news built on doubtful works",fs_trace_mentions,A list of documents and the works they cite,The list has to come from another source

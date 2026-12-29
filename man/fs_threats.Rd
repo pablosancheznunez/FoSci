@@ -7,8 +7,8 @@
 fs_threats()
 }
 \value{
-A data frame with columns \code{threat}, \code{functions}, \code{needs} and
-\code{limits}.
+A data frame with columns \code{area} (the part of the research system),
+\code{threat}, \code{functions}, \code{needs} and \code{limits}.
 }
 \description{
 A table of the threats to the scholarly record that forensic scientometrics
@@ -16,9 +16,9 @@ studies, with the functions that look for traces of each, the data they need
 and what they miss.
 }
 \examples{
-fs_threats()[, c("threat", "functions")]
+fs_threats()[, c("area", "threat", "functions")]
 }
 \references{
-The list of threats follows the Forensic Scientometrics portal,
-\url{https://fo-sci.org/}.
+The threats to publications follow the Forensic Scientometrics
+portal, \url{https://fo-sci.org/}; the other areas are an extension of it.
 }

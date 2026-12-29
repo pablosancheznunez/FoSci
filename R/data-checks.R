@@ -33,7 +33,16 @@
 #' fs_check_means(c("5.19", "5.18"), n = 28)
 fs_check_means <- function(mean, n, items = 1, ids = seq_along(mean)) {
   if (!is.character(mean)) stop("Give `mean` as text, for example \"3.50\", to keep its final zeros.", call. = FALSE)
-  mean <- trimws(mean)
+  if (!length(n) %in% c(1L, length(mean))) stop("Give one `n`, or one per mean.", call. = FALSE)
+  if (!is.numeric(items) || anyNA(items) || any(items < 1) || any(items != round(items))) {
+    stop("`items` must be a positive whole number.", call. = FALSE)
+  }
+  if (length(ids) != length(mean)) stop("`ids` must have one value per mean.", call. = FALSE)
+  known <- !is.na(mean)
+  if (length(n) > 1) n <- n[known]
+  if (length(items) > 1) items <- items[known]
+  ids <- ids[known]
+  mean <- trimws(mean[known])
   if (any(!grepl("^-?[0-9]*\\.?[0-9]+$", mean))) stop("`mean` must contain numbers with a decimal point.", call. = FALSE)
   if (!is.numeric(n) || anyNA(n) || any(n < 1) || any(n != round(n))) {
     stop("`n` must contain positive whole numbers.", call. = FALSE)
@@ -62,7 +71,7 @@ fs_check_means <- function(mean, n, items = 1, ids = seq_along(mean)) {
 #' @examples
 #' fs_check_pvalues("Groups differed, t(28) = 2.20, p = .036; F(1, 28) = 1.30, p = .01.")
 fs_check_pvalues <- function(text) {
-  text <- gsub("\\s+", " ", paste(enc2utf8(text), collapse = " "))
+  text <- gsub("\\s+", " ", paste(utf8(text[!is.na(text)]), collapse = " "))
   text <- gsub("[\u2212\u2013]", "-", text)
   num <- "-?[0-9]*\\.?[0-9]+"
   pattern <- paste0("(?<![[:alnum:]])(t|F|r|z|\u03c7 ?2|\u03c7\u00b2|chi2|X2) ?",

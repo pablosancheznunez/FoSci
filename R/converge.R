@@ -3,7 +3,7 @@ signal_families <- c(title_templates = "text", text_overlap = "text", tortured_p
                      ai_text = "wording", shared_references = "references", sneaked_references = "references",
                      retracted_references = "references", open_data = "design", trust_markers = "statements",
                      review_times = "process", silent_changes = "process", affiliations = "authorship",
-                     contacts = "authorship", pvalues = "numbers", means = "numbers")
+                     contacts = "authorship", awards = "funding", attention = "attention", pvalues = "numbers", means = "numbers")
 
 #' Works on which several signals converge
 #'
@@ -141,7 +141,7 @@ fs_trace_mentions <- function(corpus, mentions, signals = NULL, retractions = NU
   out <- mentions
   out$work_id <- w$work_id[i]
   out$title <- w$title[i]
-  out$signals <- NA_character_
+  out$signals <- rep(NA_character_, n)
   level <- rep(NA_character_, n)
   if (!is.null(signals)) {
     p <- fs_converge(signals)
@@ -169,11 +169,11 @@ fs_trace_mentions <- function(corpus, mentions, signals = NULL, retractions = NU
 #' studies, with the functions that look for traces of each, the data they need
 #' and what they miss.
 #'
-#' @return A data frame with columns `threat`, `functions`, `needs` and
-#'   `limits`.
-#' @references The list of threats follows the Forensic Scientometrics portal,
-#'   <https://fo-sci.org/>.
+#' @return A data frame with columns `area` (the part of the research system),
+#'   `threat`, `functions`, `needs` and `limits`.
+#' @references The threats to publications follow the Forensic Scientometrics
+#'   portal, <https://fo-sci.org/>; the other areas are an extension of it.
 #' @export
 #' @examples
-#' fs_threats()[, c("threat", "functions")]
+#' fs_threats()[, c("area", "threat", "functions")]
 fs_threats <- function() extdata_csv("threats.csv")

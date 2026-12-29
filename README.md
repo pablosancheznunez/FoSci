@@ -1,87 +1,99 @@
 # FoSci <img src="man/figures/logo.svg" align="right" height="139" alt="FoSci logo" />
 
-Forensic scientometrics: signals in scientific publications that may deserve a closer look, kept apart from findings.
+[![CI](https://github.com/pablosancheznunez/FoSci/actions/workflows/ci.yml/badge.svg)](https://github.com/pablosancheznunez/FoSci/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-7f1d2d.svg)](LICENSE)
 
-## Principles
+**Forensic scientometrics in R: signals of trouble in the scientific record, kept apart from findings.**
 
-- **An anomaly is not misconduct.** Every result carries an evidence level: `signal` → `pattern` → `documentary` → `established`. Computations produce `signal`, or `pattern` when independent signals converge on the same work. `documentary` and `established` need cited documents or the finding of an independent body, added by a person in a case.
-- **Alternative explanations travel with every signal.**
-- **No rankings of people.** Results are ordered by identifier, never by score; person-level signals need `include_individuals = TRUE`.
-- Claims at signal and pattern level cannot be worded as accusations (`fs_check_wording()`).
+FoSci examines articles, journals, citations, peer review, clinical trials, grants, institutions and public attention. It shows what looks odd, gives the numbers behind it and says how else it could be explained.
 
-## Use
+**[Website](https://pablosancheznunez.com/FoSci/)** | [Worked example](https://pablosancheznunez.com/FoSci/articles/worked-example.html) | [Results on real data](https://pablosancheznunez.com/FoSci/articles/real-data.html) | [Example report](https://pablosancheznunez.com/FoSci/example-report.html) | [Reference](https://pablosancheznunez.com/FoSci/reference/)
+
+## Start
 
 ```r
 # install.packages("remotes")
 remotes::install_github("pablosancheznunez/FoSci")
 library(FoSci)
 
-fs_threats()                   # what it looks for, with what data, and what it misses
-
-x <- fs_collect_openalex("primary_location.source.id:S72372694,publication_year:2022", max_works = 5000)
-# or offline, with known outcomes:
-x <- fs_simulate(seed = 1)
+x <- fs_simulate(seed = 1)     # a corpus with planted problems; no internet needed
+# x <- fs_collect_openalex("primary_location.source.id:S72372694,publication_year:2022")
 
 s <- fs_signals(x)             # every signal the corpus has data for
 s[s$flagged %in% TRUE, ]
-fs_converge(s)                 # works on which independent signals coincide
-
-fs_validate(s, attr(x, "truth"))   # precision and recall against the planted cases
+fs_converge(s)                 # works in which independent signals meet
 
 case <- fs_case("Template titles", "Do these works share a common template?")
 case <- fs_case_add_signals(case, fs_signal_title_templates(x))
-case <- fs_case_add(case, "W9001", "Retracted by the publisher, stated reason: paper mill.",
-                    "established", source = "https://doi.org/10.9999/notice.1")
 fs_report(case, "case.html", corpus = x)
 ```
 
-## What it covers
+## Principles
 
-| Threat | Functions |
-| --- | --- |
-| Paper mills | `fs_pm_screen()`, `fs_signal_title_templates()`, `fs_signal_shared_references()`, `fs_signal_contacts()` |
-| Retractions and their spread | `fs_signal_retractions()`, `fs_link_retractions()`, `fs_signal_retracted_references()` |
-| Citation cartels | `fs_signal_citation_stacking()`, `fs_signal_author_citations()`, `fs_network()` |
-| Hijacked journals | `fs_signal_journal_identity()` |
-| Tortured phrases, plagiarism, review mills | `fs_signal_tortured_phrases()`, `fs_signal_text_overlap()`, `fs_compare_texts()` |
-| Misuse of generative AI | `fs_signal_ai_text()` |
-| Exploitation of open data | `fs_signal_open_data()` |
-| Manipulated images | `fs_check_images()`, `fs_check_regions()` |
-| Manipulated data | `fs_check_means()`, `fs_check_pvalues()`, `fs_check_digits()`, `fs_check_duplicates()` |
-| Fabricated and sneaked references | `fs_check_references()`, `fs_signal_sneaked_references()` |
-| Fast review, mass publication | `fs_signal_review_times()`, `fs_signal_source_growth()` |
-| Missing declarations | `fs_signal_trust_markers()` |
-| Stealth corrections | `fs_signal_silent_changes()` |
-| Doubtful authorship | `fs_signal_affiliations()`, `fs_signal_productivity()` |
-| Laundering of disinformation | `fs_trace_mentions()` |
+| Level | Meaning | Who reaches it |
+| --- | --- | --- |
+| `signal` | One measure departs from what is usual | FoSci |
+| `pattern` | Independent signals meet in the same work | FoSci |
+| `documentary` | A cited document supports it | A person |
+| `established` | An independent body has ruled | A person |
 
-It does not cover irreproducible results, spliced or generated images, how much AI was used in a text, or plagiarism of works outside the corpus. `fs_threats()` gives the limits of each function.
+- **An anomaly is not misconduct.** Every signal carries its alternative explanations.
+- **No rankings of people.** Signals about individuals only run with `include_individuals = TRUE`.
+- **No accusations.** `fs_check_wording()` refuses them at the levels of signal and pattern.
+
+## What it examines
+
+| Area | Problem | Functions |
+| --- | --- | --- |
+| **Publications** | Paper mills | `fs_pm_screen()`, `fs_signal_title_templates()`, `fs_signal_shared_references()`, `fs_signal_contacts()`, `fs_converge()` |
+|  | Misuse of generative AI | `fs_signal_ai_text()`, `fs_signal_excess_words()` |
+|  | Tortured phrases | `fs_signal_tortured_phrases()` |
+|  | Plagiarism | `fs_signal_text_overlap()`, `fs_compare_texts()` |
+|  | Stealth corrections | `fs_signal_silent_changes()` |
+|  | Missing declarations | `fs_trust_markers()`, `fs_signal_trust_markers()` |
+| **Citations** | Citation cartels | `fs_signal_citation_stacking()`, `fs_signal_citation_rings()`, `fs_signal_author_citations()`, `fs_network()` |
+|  | Sneaked references | `fs_signal_sneaked_references()` |
+|  | Retracted works still in use | `fs_signal_retractions()`, `fs_link_retractions()`, `fs_signal_retracted_references()` |
+|  | Fabricated references | `fs_check_references()` |
+| **Journals** | Hijacked journals | `fs_signal_journal_identity()` |
+|  | Special issues and mass publication | `fs_signal_source_growth()`, `fs_signal_review_times()` |
+|  | Editorial favouritism | `fs_signal_endogeny()`, `fs_signal_boards()` |
+| **Peer review** | Review mills | `fs_signal_reviews()`, `fs_compare_texts()`, `fs_signal_review_times()` |
+| **Authors and institutions** | Gift, bought or inflated authorship | `fs_signal_productivity()`, `fs_signal_affiliations()`, `fs_network()` |
+|  | Gaming of rankings | `fs_signal_institutions()`, `fs_signal_affiliations()` |
+|  | False identities | `fs_check_identifiers()`, `fs_signal_contacts()` |
+| **Data and images** | Image manipulation | `fs_check_images()`, `fs_check_regions()` |
+|  | Data manipulation | `fs_check_means()`, `fs_check_pvalues()`, `fs_check_digits()`, `fs_check_duplicates()`, `fs_check_baseline()` |
+|  | Exploitation of open data | `fs_signal_open_data()` |
+|  | Data and code that are not where they should be | `fs_check_links()`, `fs_extract_links()` |
+| **Clinical trials** | Late registration, hidden results and switched outcomes | `fs_collect_trials()`, `fs_signal_trials()`, `fs_check_baseline()` |
+| **Funding** | Grants cited by unrelated works | `fs_signal_awards()` |
+| **Society** | Laundering of disinformation | `fs_trace_mentions()`, `fs_signal_retracted_references()` |
+|  | Artificial attention | `fs_signal_attention()` |
+|  | Patents, policies and news built on doubtful works | `fs_trace_mentions()` |
+
+It does not cover irreproducible results, spliced or generated images, how much AI was used in one text, or plagiarism of works outside the corpus. `fs_threats()` gives the data that each function needs and its limits.
 
 ## How well it works
 
-On **simulated** corpora with planted cases (40 seeds) every signal finds all cases and flags nothing else. That only shows that the code does what it says: the planted cases are clear.
+It finds changes in a whole literature. Given 5,000 random abstracts and no list of words, `fs_signal_excess_words()` picks the vocabulary of chatbots:
 
-On **real** publications the picture is different. We took all the works of three journals in 2021-2022 from OpenAlex (28 December 2026): 6,133 works, of which 2,150 (35 %) had been retracted, most of them in the mass retractions of one publisher. For the works each signal flagged with its default threshold:
+<img src="man/figures/words.svg" width="640" alt="Share of abstracts with nine words in 2021 and 2024: crucial goes from 2.0 to 6.9 percent, and underscores from 0.1 to 1.7 percent" />
 
-| Signal | Works flagged | Of them, retracted | Retracted works found |
-| --- | ---: | ---: | ---: |
-| `title_templates` | 9 | 56 % | 0.2 % |
-| `shared_references` | 37 | 41 % | 0.7 % |
-| `open_data` | 3 | 67 % | 0.1 % |
-| `text_overlap` | 4 | 0 % | 0 % |
-| `affiliations` | 9 | 0 % | 0 % |
-| `tortured_phrases` | 0 | | 0 % |
+It does not find most retracted articles. In 6,133 works of three journals, 35 % of them retracted, no signal in titles, abstracts or reference lists found even 1 % of the retracted ones. **An absence of signals clears nobody, and a signal is only a reason to look.** The [results on real data](https://pablosancheznunez.com/FoSci/articles/real-data.html) have all the figures.
 
-So titles, abstracts and reference lists reveal almost none of the works that were later retracted, and what they flag is retracted only somewhat more often than the rest, with too few works to be sure. **An absence of signals is not a clean bill of health, and a signal is only a reason to look.** Retraction is itself an imperfect reference: it is not proof of misconduct, and works without one may have problems.
+In simulated corpora with planted cases (40 seeds) the signals find every case and flag nothing else, which only shows that the code does what it says.
 
 ## Data
 
-- OpenAlex (`fs_collect_openalex()`, `fs_normalise_openalex()`); set `OPENALEX_API_KEY` for a larger budget.
-- Retraction Watch database, distributed openly by Crossref (`fs_read_retraction_watch()`, `fs_link_retractions()`).
-- PubMed for review dates (`fs_add_review_dates()`) and Europe PMC for full texts (`fs_add_full_text()`).
-- Any other source mapped to the three corpus tables (`fs_corpus()`).
-- Example files in `inst/extdata` are synthetic: all names, journals and DOIs are fictitious.
+- OpenAlex: `fs_collect_openalex()`. Set `OPENALEX_API_KEY` for a larger budget.
+- ClinicalTrials.gov: `fs_collect_trials()`.
+- Retraction Watch database, distributed openly by Crossref: `fs_read_retraction_watch()`.
+- PubMed for review dates, `fs_add_review_dates()`, and Europe PMC for full texts, `fs_add_full_text()`.
+- Your own data, as the tables described in `fs_corpus()` and in each function.
 
-## License
+The example files in `inst/extdata` are synthetic: all names, journals and DOIs are fictitious.
 
-MIT.
+## Cite and contribute
+
+`citation("FoSci")` gives the reference. Errors and ideas are welcome in [Issues](https://github.com/pablosancheznunez/FoSci/issues); please do not post accusations against people or journals there.

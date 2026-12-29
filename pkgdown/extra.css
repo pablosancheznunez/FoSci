@@ -1,0 +1,68 @@
+/* Identity: the black and white scale that is laid beside the evidence in a
+   forensic photograph, on neutral grey. Garnet comes from the logo. */
+:root { --garnet: #7f1d2d; --grey: #e6e7e8; --mid: #6b6e71; }
+body { color: #1c1d1e; }
+h1, h2, h3 { font-weight: 800; letter-spacing: -.015em; }
+.navbar { background: #fff !important; border-bottom: 10px solid;
+  border-image: repeating-linear-gradient(90deg, #000 0 40px, #fff 40px 80px) 10; }
+.navbar .navbar-brand { font-weight: 800; color: #000; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--garnet); outline-offset: 2px; }
+.template-article table { font-size: .9rem; }
+
+.template-home main { width: 100%; flex: 0 0 100%; max-width: 100%; }
+.template-home main > h1:first-child:empty { display: none; }
+.hero { max-width: 60rem; padding: 2.5rem 0 2rem; }
+.hero h1 { font-size: clamp(2.1rem, 5.2vw, 4rem); line-height: 1.04; margin: 0 0 1.25rem; padding: 0; border: 0; text-wrap: balance; }
+.hero p { font-size: 1.2rem; max-width: 42rem; margin: 0; }
+
+.scale { background: var(--grey); margin-bottom: 3rem; }
+.scale .ticks { height: 30px; border: 2px solid #000;
+  background: linear-gradient(#000 0 0) 0 0 / 25% 50% repeat-x, #fff;
+  background: repeating-linear-gradient(90deg, #000 0 5%, #fff 5% 10%) 0 0 / 100% 50% no-repeat,
+              repeating-linear-gradient(90deg, #fff 0 5%, #000 5% 10%) 0 100% / 100% 50% no-repeat; }
+.scale ol { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; }
+.scale li { padding: 1rem 1.25rem 1.25rem; border-left: 2px solid #000; }
+.scale li strong { display: block; font-size: 1.35rem; font-weight: 800; }
+.reach { display: grid; grid-template-columns: 1fr 1fr; font-weight: 600; }
+.reach span { padding: .45rem 1.25rem; }
+.reach span:first-child { background: var(--garnet); color: #fff; }
+.reach span:last-child { box-shadow: inset 0 0 0 2px var(--garnet); color: var(--garnet); }
+
+.start { max-width: 46rem; margin-bottom: 3.5rem; }
+.go { display: inline-block; padding: .6rem 1.1rem; margin: .5rem .5rem 0 0; background: var(--garnet); color: #fff;
+  font-weight: 600; text-decoration: none; border: 2px solid var(--garnet); }
+.go:hover { background: #000; border-color: #000; color: #fff; }
+.go.plain { background: none; color: var(--garnet); }
+.go.plain:hover { background: var(--garnet); color: #fff; }
+
+.finding { display: grid; grid-template-columns: 5fr 7fr; gap: 3rem; margin-bottom: 3.5rem; align-items: start; }
+.finding h2 { margin-top: 0; }
+.w { display: grid; grid-template-columns: 7.5rem 1fr 8rem; column-gap: .75rem; margin-bottom: .55rem; align-items: center; line-height: 1.2; }
+.w span { grid-row: 1 / 3; text-align: right; }
+.w b { grid-column: 3; grid-row: 1 / 3; font-weight: 500; font-variant-numeric: tabular-nums; font-size: .9rem; }
+.w i { grid-column: 2; height: 9px; min-width: 2px; }
+.words .old { background: #9a9da0; grid-row: 1; }
+.words .new { background: var(--garnet); grid-row: 2; }
+.key { padding-left: 8.25rem; font-size: .9rem; color: var(--mid); }
+.key i { display: inline-block; width: 16px; height: 9px; margin: 0 .15rem 0 .5rem; }
+.key i:first-child { margin-left: 0; }
+
+.area { display: grid; grid-template-columns: 14rem 1fr; gap: 1.5rem; border-top: 2px solid #000; padding: 1rem 0 1.25rem; }
+.area h3 { font-size: 1.2rem; margin: 0; }
+.area dl { margin: 0; }
+.area dl div { display: grid; grid-template-columns: 5fr 7fr; gap: 1.5rem; padding-bottom: .6rem; }
+.area dt { font-weight: 500; }
+.area dd { margin: 0; line-height: 1.7; color: var(--mid); }
+.area code { background: none; padding: 0 .5rem 0 0; font-size: .85rem; color: inherit; white-space: nowrap; }
+.area a { color: var(--garnet); text-decoration: none; }
+.area a:hover { text-decoration: underline; text-underline-offset: .3em; }
+.limits { max-width: 42rem; padding-top: 1rem; border-top: 2px solid #000; }
+
+@media (max-width: 767px) {
+  .scale ol { grid-template-columns: 1fr 1fr; }
+  .scale li:nth-child(n+3) { border-top: 2px solid #000; }
+  .reach { grid-template-columns: 1fr; }
+  .finding, .area, .area dl div { grid-template-columns: 1fr; gap: .35rem; }
+  .finding { gap: 1.5rem; }
+  .w { grid-template-columns: 6.6rem 1fr 7rem; }
+}

@@ -1,0 +1,66 @@
+url: https://pablosancheznunez.com/FoSci/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#7f1d2d"
+    base_font: {google: {family: Archivo, wght: [400, 500, 600, 800], ital: [0, 1]}}
+    code_font: {google: Source Code Pro}
+
+authors:
+  Pablo Sánchez-Núñez:
+    href: https://pablosancheznunez.com
+
+home:
+  title: Forensic scientometrics in R
+  description: Signals of trouble in the scientific record, kept apart from findings.
+  sidebar: false
+  links:
+  - text: Example report
+    href: https://pablosancheznunez.com/FoSci/example-report.html
+  - text: All R packages
+    href: https://pablosancheznunez.com/r-packages/
+
+navbar:
+  structure:
+    left: [example, realdata, report, reference, news]
+    right: [search, github]
+  components:
+    example:
+      text: Worked example
+      href: articles/worked-example.html
+    realdata:
+      text: Real data
+      href: articles/real-data.html
+    report:
+      text: Example report
+      href: example-report.html
+
+articles:
+- title: Examples
+  contents: [articles/worked-example, articles/real-data]
+
+reference:
+- title: Start here
+  contents: [FoSci-package, fs_threats, fs_signals, fs_converge]
+- title: Build a corpus
+  contents: [fs_corpus, fs_collect_openalex, fs_normalise_openalex, fs_add_review_dates, fs_read_retraction_watch, fs_simulate]
+- title: Signals in texts and references
+  contents: [fs_signal_title_templates, fs_signal_tortured_phrases, fs_tortured_phrases, fs_signal_text_overlap,
+             fs_signal_shared_references, fs_signal_ai_text, fs_signal_excess_words, fs_signal_open_data, fs_trust_markers]
+- title: Signals in journals and records
+  contents: [fs_signal_retractions, fs_signal_retracted_references, fs_signal_citation_stacking,
+             fs_signal_citation_rings,
+             fs_signal_journal_identity, fs_signal_review_times, fs_signal_source_growth, fs_signal_affiliations,
+             fs_signal_contacts, fs_signal_sneaked_references, fs_signal_silent_changes]
+- title: Trials, funding, institutions, editors and attention
+  contents: [fs_collect_trials, fs_signal_trials, fs_signal_awards, fs_signal_institutions, fs_signal_endogeny,
+             fs_signal_reviews, fs_signal_attention]
+- title: Signals about individuals
+  desc: They only run on request, and their results must not be published as lists of names.
+  contents: [fs_signal_productivity, fs_signal_author_citations]
+- title: Checks of single articles
+  contents: [fs_checks, fs_check_images, fs_check_regions, fs_check_references, fs_check_baseline,
+             fs_check_identifiers, fs_check_links]
+- title: Combine, validate and document
+  contents: [fs_pm_screen, fs_network, fs_trace_mentions, fs_validate, fs_case, fs_check_wording, fs_report]

@@ -23,6 +23,9 @@ html_escape <- function(x) {
 
 # Wilson score interval for k successes in n trials.
 wilson <- function(k, n, conf = 0.95) {
+  if (!is.numeric(conf) || length(conf) != 1L || is.na(conf) || conf <= 0 || conf >= 1) {
+    stop("`conf` must be between 0 and 1.", call. = FALSE)
+  }
   z <- stats::qnorm(1 - (1 - conf) / 2)
   p <- ifelse(n > 0, k / n, NA_real_)
   centre <- (p + z^2 / (2 * n)) / (1 + z^2 / n)
@@ -78,6 +81,31 @@ signal_frame <- function(signal, method_version, unit_type, unit_id, unit_label 
   structure(out, class = c("fs_signals", "data.frame"), computed = signal)
 }
 
+# Text as valid UTF-8. Bytes that are not UTF-8 are read as Latin-1, the usual
+# encoding of old exports.
+utf8 <- function(x) {
+  x <- enc2utf8(as.character(x))
+  bad <- !is.na(x) & !validUTF8(x)
+  x[bad] <- iconv(x[bad], "latin1", "UTF-8")
+  x
+}
+
+# Stops unless `x` is one number between 0 and 1.
+check_share <- function(x, name) {
+  if (!is.numeric(x) || length(x) != 1L || is.na(x) || x <= 0 || x > 1) {
+    stop("`", name, "` must be a number between 0 and 1.", call. = FALSE)
+  }
+}
+
+# Is a count higher than chance allows? Exact binomial test, because intervals
+# are too permissive when counts are small.
+above_chance <- function(k, n, p0, conf) {
+  if (!is.numeric(conf) || length(conf) != 1L || is.na(conf) || conf <= 0 || conf >= 1) {
+    stop("`conf` must be between 0 and 1.", call. = FALSE)
+  }
+  stats::pbinom(k - 1, n, p0, lower.tail = FALSE) < 1 - conf
+}
+
 # Lower-case DOI without resolver prefix; blanks and placeholders become NA.
 clean_doi <- function(x) {
   x <- tolower(trimws(as.character(x)))
@@ -88,7 +116,7 @@ clean_doi <- function(x) {
 
 # Plain comparable text: no tags, punctuation or case; letters of any script.
 plain_text <- function(x) {
-  x <- gsub("<[^>]+>", " ", enc2utf8(as.character(x)))
+  x <- gsub("<[^>]+>", " ", utf8(x))
   x <- tolower(gsub("[^[:alnum:]]+", " ", x))
   trimws(x)
 }
@@ -96,6 +124,7 @@ plain_text <- function(x) {
 # Pairs of sets whose Jaccard similarity reaches a threshold. `sets` is a list
 # of vectors without duplicates; the result has columns a < b and similarity.
 similar_pairs <- function(sets, threshold) {
+  check_share(threshold, "threshold")
   none <- data.frame(a = integer(), b = integer(), similarity = numeric())
   size <- lengths(sets)
   n <- length(sets)
@@ -138,7 +167,7 @@ similar_groups <- function(pairs, min_cluster) {
 # Which phrases occur in which texts: one row per text and phrase. Spaces also
 # match line breaks and hyphens.
 phrase_hits <- function(text, phrases) {
-  text <- tolower(gsub("[\u2018\u2019]", "'", enc2utf8(text)))
+  text <- tolower(gsub("[\u2018\u2019]", "'", utf8(text)))
   phrases <- tolower(phrases)
   out <- lapply(which(!is.na(phrases) & nzchar(trimws(phrases))), function(j) {
     p <- gsub("([][{}().+*^$|\\\\?])", "\\\\\\1", trimws(phrases[j]))

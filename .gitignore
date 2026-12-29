@@ -6,3 +6,7 @@
 /doc/
 /Meta/
 /_site/
+inst/doc
+_site/
+pkgdown/assets/example-report.html
+pkgdown/index.md

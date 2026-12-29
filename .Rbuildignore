@@ -8,3 +8,4 @@
 ^cran-comments\.md$
 ^_site$
 ^pkgdown$
+^vignettes$

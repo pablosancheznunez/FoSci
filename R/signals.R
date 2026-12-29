@@ -100,12 +100,12 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3,
   flows$expected <- as.numeric(cross_out[flows$from]) * pmax(others_to_b, 0.5) / pmax(others_total, 1)
   flows$ratio <- flows$Freq / flows$expected
   flows$flagged <- flows$ratio >= ratio & flows$Freq >= min_flow
-  key <- paste(flows$from, flows$to, sep = "->")
+  key <- paste(flows$from, flows$to, sep = "->", recycle0 = TRUE)
   reverse <- paste(flows$to, flows$from, sep = "->")
   recip <- flows$flagged & reverse %in% key[flows$flagged]
   pairs <- signal_frame(
     "citation_stacking", "1.1.0", "source_pair", key,
-    unname(paste(name[flows$from], name[flows$to], sep = " -> ")),
+    unname(paste(name[flows$from], name[flows$to], sep = " -> ", recycle0 = TRUE)),
     observed = flows$Freq, expected = flows$expected, statistic = flows$ratio,
     n = as.numeric(out_n[flows$from]), flagged = flows$flagged,
     detail = ifelse(recip, "reciprocal", ifelse(flows$flagged, "one-way", NA_character_)),
@@ -259,7 +259,7 @@ fs_signal_productivity <- function(corpus, include_individuals = FALSE, min_work
   counts <- stats::aggregate(work_id ~ author_id + year, data = au, FUN = length)
   zs <- robust_z(counts$work_id)
   signal_frame(
-    "productivity", "1.0.0", "author_year", paste(counts$author_id, counts$year, sep = "@"),
+    "productivity", "1.0.0", "author_year", paste(counts$author_id, counts$year, sep = "@", recycle0 = TRUE),
     NA_character_, observed = counts$work_id, expected = stats::median(counts$work_id),
     statistic = zs, n = counts$work_id, flagged = zs >= z & counts$work_id >= min_works,
     detail = NA_character_,
@@ -314,7 +314,9 @@ fs_signals <- function(corpus, signals = NULL) {
     ai_text = fs_signal_ai_text, open_data = fs_signal_open_data,
     source_growth = fs_signal_source_growth, affiliations = fs_signal_affiliations,
     journal_identity = fs_signal_journal_identity, review_times = fs_signal_review_times,
-    trust_markers = fs_signal_trust_markers, contacts = fs_signal_contacts
+    trust_markers = fs_signal_trust_markers, contacts = fs_signal_contacts,
+    citation_rings = fs_signal_citation_rings, endogeny = fs_signal_endogeny,
+    institutions = fs_signal_institutions, excess_words = fs_signal_excess_words
   )
   signals <- signals %||% names(available)
   unknown <- setdiff(signals, names(available))

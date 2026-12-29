@@ -38,7 +38,8 @@ titles and abstracts are fictitious. Planted cases:
 accepted in three days;
 \item one work has an author with six institutions, three works by different
 authors have the same contact address, and five lack most declarations;
-\item authors \code{A901} and \code{A902} cite each other.
+\item authors \code{A901} and \code{A902} cite each other;
+\item one author signs 17 of the 53 works of journal \code{S9}.
 }
 }
 \examples{

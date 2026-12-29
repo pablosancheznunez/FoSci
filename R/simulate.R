@@ -18,7 +18,8 @@
 #'   accepted in three days;
 #' * one work has an author with six institutions, three works by different
 #'   authors have the same contact address, and five lack most declarations;
-#' * authors `A901` and `A902` cite each other.
+#' * authors `A901` and `A902` cite each other;
+#' * one author signs 17 of the 53 works of journal `S9`.
 #'
 #' @param seed Random seed; the same seed always gives the same corpus.
 #' @param n_works Number of ordinary works, at least 200 (planted works are
@@ -34,6 +35,7 @@ fs_simulate <- function(seed = 1, n_works = 400) {
   if (!is.numeric(n_works) || length(n_works) != 1L || is.na(n_works) || n_works < 200) {
     stop("`n_works` must be at least 200, so that the planted cases stand out.", call. = FALSE)
   }
+  if (!is.numeric(seed) || length(seed) != 1L || is.na(seed)) stop("`seed` must be a number.", call. = FALSE)
   old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
   on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else assign(".Random.seed", old, envir = globalenv()))
   set.seed(seed)
@@ -126,7 +128,7 @@ fs_simulate <- function(seed = 1, n_works = 400) {
     data.frame(signal = "citation_stacking", unit_type = "source_pair", unit_id = c("S7->S8", "S8->S7")),
     data.frame(signal = "title_templates", unit_type = "work", unit_id = tpl$work_id),
     data.frame(signal = "tortured_phrases", unit_type = "work", unit_id = c(tpl$work_id[1:4], works$work_id[extra])),
-    data.frame(signal = "productivity", unit_type = "author_year", unit_id = "A999@2022")
+    data.frame(signal = "productivity", unit_type = "author_year", unit_id = c("A950@2022", "A999@2022"))
   )
   corpus <- fs_corpus(works, authorships, references,
                       provenance = list(source = "fs_simulate", seed = seed, simulated = TRUE))
@@ -195,6 +197,8 @@ plant_more <- function(works, authorships, references, words, authors) {
   # Different authors for the works that share references and address.
   people$author_id[people$work_id %in% same_refs$work_id] <- sample(authors, 12)
   people$author_id[people$work_id %in% mutual$work_id & people$position == "first"] <- rep(c("A901", "A902"), each = 6)
+  own <- people$work_id %in% growth$work_id[c(1, 9:24)] & people$position == "middle"
+  people$author_id[own] <- "A950"
   people$author_name <- paste("Author", people$author_id)
   people$institution_id <- paste0("I", sample(1:40, nrow(people), TRUE))
   people$ror <- NA_character_
@@ -222,7 +226,7 @@ plant_more <- function(works, authorships, references, words, authors) {
   truth <- rbind(
     known("text_overlap", "work", overlap$work_id), known("shared_references", "work", same_refs$work_id),
     known("ai_text", "work", chatbot$work_id), known("open_data", "work", open_data$work_id),
-    known("source_growth", "source_year", "S9@2022"), known("journal_identity", "source", c("S1", "S10")),
+    known("source_growth", "source_year", "S9@2022"), known("endogeny", "source", "S9"), known("journal_identity", "source", c("S1", "S10")),
     known("review_times", "source", "S2"), known("review_times", "work", works$work_id[1:2]),
     known("affiliations", "work", "W0010"), known("contacts", "work", same_refs$work_id[1:3]),
     known("trust_markers", "work", works$work_id[silent]), known("author_citations", "author_pair", "A901<->A902")

@@ -228,7 +228,7 @@ trust_patterns <- c(
 #' @examples
 #' fs_trust_markers("We recruited 40 patients. The authors declare no conflict of interest.")
 fs_trust_markers <- function(text) {
-  text <- gsub("\\s+", " ", enc2utf8(as.character(text)))
+  text <- gsub("\\s+", " ", utf8(text))
   blank <- is.na(text) | !nzchar(trimws(text))
   find <- function(p) ifelse(blank, NA, grepl(p, text, ignore.case = TRUE, perl = TRUE))
   out <- as.data.frame(lapply(trust_patterns, find))

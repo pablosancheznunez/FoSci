@@ -8,7 +8,9 @@ corpus_columns <- list(
 
 #' Build a corpus of publications
 #'
-#' A corpus is three tables: one row per work, one row per authorship
+#' A work is any scholarly record with authors or references: articles,
+#' preprints, books, theses, conference papers, datasets or reports. A corpus is
+#' three tables: one row per work, one row per authorship
 #' (work × author × institution) and one row per reference (work cites work).
 #' [fs_normalise_openalex()] builds one from OpenAlex; `fs_corpus()` builds it
 #' from your own tables, for example exported from Web of Science, Scopus or
@@ -30,7 +32,8 @@ corpus_columns <- list(
 #'   the signals that look for phrases;
 #' * `works$pmid` and `works$pmcid`: [fs_add_review_dates()] and
 #'   [fs_add_full_text()];
-#' * `authorships$email`: [fs_signal_contacts()].
+#' * `authorships$email`: [fs_signal_contacts()];
+#' * `authorships$institution_name`: the labels of [fs_signal_institutions()].
 #'
 #' Identifiers are stored as text, DOIs in lower case and without
 #' `https://doi.org/`.
@@ -56,6 +59,13 @@ fs_corpus <- function(works, authorships = NULL, references = NULL, provenance =
       stop("`", nm, "` lacks column(s): ", paste(missing, collapse = ", "), call. = FALSE)
     }
   }
+  for (nm in names(tables)) {
+    t <- as.data.frame(tables[[nm]])
+    text <- vapply(t, function(v) is.character(v) || is.factor(v), NA)
+    t[text] <- lapply(t[text], utf8)
+    rownames(t) <- NULL
+    tables[[nm]] <- t
+  }
   ids <- list(works = c("work_id", "source_id"), authorships = c("work_id", "author_id", "institution_id"),
               references = c("work_id", "cited_id"))
   for (nm in names(ids)) for (col in ids[[nm]]) tables[[nm]][[col]] <- id_text(tables[[nm]][[col]])
@@ -71,7 +81,11 @@ fs_corpus <- function(works, authorships = NULL, references = NULL, provenance =
 
 # Numeric identifiers as text, without scientific notation.
 id_text <- function(x) {
-  if (!is.numeric(x)) return(as.character(x))
+  if (!is.numeric(x)) {
+    x <- trimws(as.character(x))
+    x[!nzchar(x)] <- NA_character_
+    return(x)
+  }
   out <- format(x, scientific = FALSE, trim = TRUE, digits = 15)
   out[is.na(x)] <- NA_character_
   out
@@ -121,6 +135,9 @@ abstract_text <- function(inv) {
 #' fs_normalise_openalex(jsonlite::fromJSON(path, simplifyVector = FALSE))
 fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) {
   pages <- if (!is.null(json$results)) list(json) else json
+  if (!is.list(pages) || !length(pages) || !all(vapply(pages, function(p) is.list(p) && "results" %in% names(p), NA))) {
+    stop("`json` is not a response of the OpenAlex /works endpoint: it has no `results`.", call. = FALSE)
+  }
   results <- unlist(lapply(pages, function(p) p$results), recursive = FALSE)
   works <- do.call(rbind, c(list(empty_table(c(corpus_columns$works, "issn", "pmid", "pmcid"))), lapply(results, function(w) {
     src <- w$primary_location$source
@@ -133,14 +150,15 @@ fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) 
                pmid = na_chr(sub("^.*/", "", w$ids$pmid %||% NA)),
                pmcid = na_chr(sub("^.*/", "", w$ids$pmcid %||% NA)), stringsAsFactors = FALSE)
   })))
-  authorships <- do.call(rbind, c(list(empty_table(corpus_columns$authorships)), lapply(results, function(w) {
+  authorships <- do.call(rbind, c(list(empty_table(c(corpus_columns$authorships, "institution_name"))), lapply(results, function(w) {
     rows <- lapply(w$authorships %||% list(), function(a) {
       inst <- a$institutions %||% list(list())
       do.call(rbind, lapply(inst, function(i) {
         data.frame(work_id = openalex_id(w$id), author_id = openalex_id(a$author$id),
                    author_name = na_chr(a$author$display_name), position = na_chr(a$author_position),
                    institution_id = openalex_id(i$id), ror = na_chr(sub("^https://ror\\.org/", "", i$ror %||% NA)),
-                   country_code = na_chr(i$country_code), stringsAsFactors = FALSE)
+                   country_code = na_chr(i$country_code), institution_name = na_chr(i$display_name),
+                   stringsAsFactors = FALSE)
       }))
     })
     do.call(rbind, rows)
@@ -243,9 +261,13 @@ get_text <- function(url) {
     if (!res$status_code %in% c(429, 500, 502, 503, 504) || attempt == 3) break
     Sys.sleep(2^attempt)
   }
-  if (res$status_code >= 400) stop("HTTP ", res$status_code, " from ", shown, call. = FALSE)
   out <- rawToChar(res$content)
   Encoding(out) <- "UTF-8"
+  if (res$status_code >= 400) {
+    said <- tryCatch(jsonlite::fromJSON(out)$message, error = function(e) NULL)
+    stop("HTTP ", res$status_code, " from ", shown, if (is.character(said)) paste0("\n", substr(said[1], 1, 300)),
+         call. = FALSE)
+  }
   out
 }
 
@@ -295,6 +317,7 @@ fs_read_retraction_watch <- function(path) {
 #' @export
 fs_link_retractions <- function(corpus, rw) {
   if (!inherits(corpus, "fs_corpus")) stop("`corpus` must be an fs_corpus.", call. = FALSE)
+  need_table(rw, c("original_doi", "nature", "retraction_date", "retraction_doi", "reasons", "journal"), "rw")
   works <- corpus$works[!is.na(corpus$works$doi), c("work_id", "doi")]
   rw$original_doi <- clean_doi(rw$original_doi)
   rw <- rw[!is.na(rw$original_doi), , drop = FALSE]

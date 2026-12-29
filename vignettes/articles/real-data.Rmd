@@ -1,0 +1,45 @@
+---
+title: "Real data: what works and what does not"
+---
+
+Simulated corpora show that the code does what it says. These are the results with real records, all gathered on 28 December 2026. No threshold was adjusted to improve them.
+
+## Changes in a whole literature: it works
+
+`fs_signal_excess_words()` compares the words of one year with those of earlier years. We gave it random samples of 2,500 English abstracts per year from OpenAlex.
+
+```{r, echo = FALSE}
+w <- read.csv("../../pkgdown/words.csv")
+knitr::kable(data.frame(Comparison = w$comparison, Word = w$word, `Works with it` = w$works,
+                        `Share of abstracts` = sprintf("%.1f %%", w$share), `Share before` = sprintf("%.1f %%", w$earlier),
+                        check.names = FALSE), row.names = FALSE, align = "llrrr")
+```
+
+Between 2019 and 2021 it finds the pandemic. Between 2021 and 2024 it finds the style of chatbots, without having been told what to look for. Neither result says who used one.
+
+## Clinical trials: it works for registration
+
+Of 400 interventional trials that ended in 2018, taken in the order in which ClinicalTrials.gov returns them, 142 (36 %) were registered more than 30 days after they started. Results were missing from the registry in 293 (73 %). An absence that common singles out nobody, so `fs_signal_trials()` reports it but does not flag it.
+
+## Retracted articles: it finds almost none
+
+We took all the works of three journals in 2021 and 2022: 6,133 works, of which 2,150 (35 %) had been retracted, most of them in the mass retractions of one publisher.
+
+| Signal | Works flagged | Of them, retracted | Retracted works found |
+| --- | ---: | ---: | ---: |
+| `title_templates` | 9 | 56 % | 0.2 % |
+| `shared_references` | 37 | 41 % | 0.7 % |
+| `open_data` | 3 | 67 % | 0.1 % |
+| `text_overlap` | 4 | 0 % | 0 % |
+| `affiliations` | 9 | 0 % | 0 % |
+| `tortured_phrases` | 0 | | 0 % |
+
+Titles, abstracts and reference lists reveal almost none of the works that were later retracted. What they flag is retracted only somewhat more often than the rest, with too few works to be sure. Retraction is itself an imperfect reference: it does not prove misconduct, and works without one may have problems.
+
+## Institutions: read the explanations first
+
+In the 5,000 random works, `fs_signal_institutions()` flags six institutions for joint affiliations, among them the CNRS and the Chinese Academy of Sciences. The explanation is innocent: their researchers work in laboratories shared with universities. This is why every signal comes with its alternatives.
+
+## What follows
+
+A signal is a reason to look. An absence of signals clears nobody.

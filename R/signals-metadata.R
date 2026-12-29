@@ -22,7 +22,7 @@
 fs_signal_journal_identity <- function(corpus, hijacked = NULL) {
   check_corpus(corpus)
   w <- corpus$works
-  if (is.null(w$issn)) w$issn <- NA_character_
+  if (is.null(w$issn)) w$issn <- rep(NA_character_, nrow(w))
   w$issn <- clean_issn(w$issn)
   w <- w[!is.na(w$source_id), , drop = FALSE]
   s <- unique(w[, c("source_id", "source_name", "issn")])
@@ -172,7 +172,7 @@ fs_signal_source_growth <- function(corpus, ratio = 3, min_works = 30) {
   expected <- expected[keep]
   growth <- d$n / before
   signal_frame(
-    "source_growth", "1.0.0", "source_year", paste(d$source, d$year, sep = "@"),
+    "source_growth", "1.0.0", "source_year", paste(d$source, d$year, sep = "@", recycle0 = TRUE),
     w$source_name[match(d$source, w$source_id)], observed = growth, expected = expected,
     statistic = growth / expected, n = d$n,
     flagged = if (isTRUE(corpus$provenance$sampled)) NA else growth / expected >= ratio & d$n >= min_works,
