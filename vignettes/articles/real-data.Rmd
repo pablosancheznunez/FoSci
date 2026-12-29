@@ -52,7 +52,24 @@ To see whether it finds copied reports, we pasted one paragraph of generic remar
 
 In 382 trials of ClinicalTrials.gov with at least five variables, `fs_check_baseline()` flags three (0.8 %), and each has an ordinary explanation: a very large trial, one that assigned whole schools, and a crossover trial, in which both groups are the same people. In four more, the groups are too different unless the standard errors were entered as standard deviations, and the function says so without flagging them.
 
-We know of no fabricated trial among them, so this measures false alarms, not how many frauds it finds.
+To see what it finds, we took the randomised trials that the Retraction Watch database lists as retracted with concerns about their data, and whose open text has a baseline table that a program can read: 37 trials. **It flags none.** In three more the groups are too different unless they give standard errors.
+
+There is a weaker trace. The combined p-value is below 0.01 or above 0.99 in 7 of the 37 (19 %), and in 36 of 736 trials of ClinicalTrials.gov (5 %). That is too common among ordinary trials to flag anybody. None of the 37 was retracted for proven fabrication, so how the test does with invented data is still unknown.
+
+## Images: it finds few of the known duplications
+
+*PLOS ONE* explains in its retraction notices which panels are duplicated. We took articles retracted for duplicated images, up to three of the figures that each notice names, and figures of articles of the same journal and years that have not been retracted. None of them had been used to write the function.
+
+| Articles | Examined | Flagged | Flagged pair named in the notice |
+| --- | ---: | ---: | ---: |
+| Retracted for duplicated images | 14 | 2 | 1 |
+| Not retracted | 23 | 2 | |
+
+In one more retracted article, `fs_check_images()` reports the right pair but does not flag it, because the two panels are side by side. **So it misses most known cases, and a flag alone does not tell a retracted article from another.** Many notices describe single lanes of a blot, or images shared with another article, which it cannot find unless you give it those figures too.
+
+It works best with photographs of cells or tissue shown twice in different figures: in the retracted articles used to write it, it finds several pairs that the notices name. Use it to choose where to look, and look at every pair yourself.
+
+`fs_check_regions()` found no real copy in the published figures. It is meant for original image files.
 
 ## Grant numbers: it finds large centres
 
@@ -86,6 +103,7 @@ Names were compared without identifiers, so namesakes count as the same person. 
 * **Trials:** missing results are reported but not flagged.
 * **Review reports:** the text of the form is left out. Before, 63 % of the reports were flagged.
 * **Baseline tables:** the variables of a table are taken as somewhat correlated, and tables that may give standard errors are not flagged. Before, 6 % were flagged.
+* **Images:** `fs_check_images()` compared whole figures and found nothing. Now it cuts them into panels and compares their detail. `fs_check_regions()` reported hundreds of repeated letters and axes in each figure, and now looks only at photographs.
 * **Grant numbers:** pieces of numbers and names of programmes, such as "H2020", are not judged. Before, 21 grants of *PLOS ONE* were flagged.
 
 * **Editorial boards:** the limit is now the 25 % of the [DOAJ guide](https://doaj.org/apply/guide/). Before, a journal was compared with the others, and three of the 20 were flagged.

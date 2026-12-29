@@ -142,6 +142,9 @@ fs_extract_links <- function(text) {
 #' standard deviations. When that reading would make the table ordinary, it is
 #' not flagged (`flagged` is `NA`) and `detail` says so.
 #'
+#' It flagged none of 37 trials retracted with concerns about their data, so an
+#' ordinary result is no proof of good data.
+#'
 #' @param m1,sd1,n1,m2,sd2,n2 Mean, standard deviation and size of each group.
 #' @param alpha Two-sided significance level of the combined test.
 #' @param correlation Average correlation assumed between variables; 0 is the

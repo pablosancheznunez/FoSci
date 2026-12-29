@@ -49,6 +49,9 @@ between them. Variables with a standard deviation of zero are left out.
 Tables that look too different often give standard errors as if they were
 standard deviations. When that reading would make the table ordinary, it is
 not flagged (\code{flagged} is \code{NA}) and \code{detail} says so.
+
+It flagged none of 37 trials retracted with concerns about their data, so an
+ordinary result is no proof of good data.
 }
 \examples{
 # Six variables with nearly identical groups of 50.

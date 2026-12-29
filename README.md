@@ -83,7 +83,7 @@ It finds changes in a whole literature. Given 5,000 random abstracts and no list
 
 <img src="man/figures/words.svg" width="640" alt="Share of abstracts with nine words in 2021 and 2024: crucial goes from 2.0 to 6.9 percent, and underscores from 0.1 to 1.7 percent" />
 
-It does not find most retracted articles. In 6,133 works of three journals, 35 % of them retracted, no signal in titles, abstracts or reference lists found even 1 % of the retracted ones. **An absence of signals clears nobody, and a signal is only a reason to look.** The [results on real data](https://pablosancheznunez.com/FoSci/articles/real-data.html) have all the figures.
+It does not find most retracted articles. In 6,133 works of three journals, 35 % of them retracted, no signal in titles, abstracts or reference lists found even 1 % of the retracted ones. Of 14 articles retracted for duplicated images it flagged 2, and of 37 trials retracted with concerns about their data, none. **An absence of signals clears nobody, and a signal is only a reason to look.** The [results on real data](https://pablosancheznunez.com/FoSci/articles/real-data.html) have all the figures.
 
 In simulated corpora with planted cases (40 seeds) the signals find every case and flag nothing else, which only shows that the code does what it says.
 

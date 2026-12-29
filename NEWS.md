@@ -1,3 +1,19 @@
+# FoSci 0.5.0
+
+Images, after trying the functions on the figures of retracted articles:
+
+* `fs_check_images()` cuts figures into panels, leaves out text and graphs, and
+  compares the fine detail of the panels at any displacement. It also finds
+  partial overlaps. Arguments `min_similarity`, `min_strip` and `split` replace
+  `max_distance`.
+* Similar panels in line in one figure, which may be channels of one field, are
+  reported but not flagged.
+* `fs_check_regions()` only looks at photographs. Letters, axes, bars and
+  patterns are no longer reported as copies.
+
+The page of results on real data now says how many known cases these checks
+find: few for images, and none for `fs_check_baseline()`.
+
 # FoSci 0.4.1
 
 * When the daily quota of OpenAlex is spent, the error says how to go on: with a

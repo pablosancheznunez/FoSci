@@ -4,35 +4,51 @@
 \alias{fs_check_images}
 \title{Duplicated images}
 \usage{
-fs_check_images(images, max_distance = 0.1)
+fs_check_images(images, min_similarity = 0.6, min_strip = 0.9, split = TRUE)
 }
 \arguments{
 \item{images}{Paths of PNG or JPEG files (read with the packages png and
 jpeg), or a named list of matrices or arrays of pixels.}
 
-\item{max_distance}{Maximum share of comparisons that may differ.}
+\item{min_similarity}{Minimum correlation of the fine detail of two panels,
+where they overlap.}
+
+\item{min_strip}{The same for panels at least 2.2 times as long as wide.}
+
+\item{split}{Cut the images into panels? With \code{FALSE}, each image is
+compared whole, whatever it shows.}
 }
 \value{
-An \code{fs_signals} data frame with one row per pair of similar images;
-the attribute \code{"not_screened"} has the number of images that are too small
-or too uniform to compare.
+An \code{fs_signals} data frame with one row per pair of similar panels,
+named by the row and column of their upper left corner; the attribute
+\code{"not_screened"} has the number of images with nothing to compare.
 }
 \description{
-Finds images that are nearly the same, also when one is rotated, mirrored,
-resized or slightly brighter. Every image is reduced to 256 comparisons of
-neighbouring areas (a perceptual hash) and all pairs are compared.
+Finds pictures that show the same thing, wholly or in part, also when one is
+rotated by quarter turns, mirrored, resized or a different brightness.
+Figures are first cut into their panels along the white bands between them,
+and text, graphs and drawings are left out. Then the fine detail of every
+pair of panels is compared at all displacements.
 }
 \details{
-It compares whole images: split figures into panels first. For regions
-copied within or between images see \code{\link[=fs_check_regions]{fs_check_regions()}}.
+Bands of gels and blots look alike by nature, so long narrow panels need a
+similarity of \code{min_strip}, which misses many copies of single bands. With the
+figures of articles retracted for duplicated images it found few of the known
+cases, so finding nothing means little.
+
+Microscopy figures often show the channels of one field side by side. Similar
+panels in the same row or column of a figure are therefore reported with
+\code{flagged = NA}: only the legend says whether they should be the same.
 }
 \examples{
 set.seed(1)
-blot <- matrix(runif(12 * 10), 12)[rep(1:12, each = 8), rep(1:10, each = 8)]
-other <- matrix(runif(12 * 10), 12)[rep(1:12, each = 8), rep(1:10, each = 8)]
-fs_check_images(list(fig1a = blot, fig2c = blot[96:1, ], fig3 = other))
+photo <- function() apply(matrix(runif(100 * 120), 100), 2, cumsum) \%\% 1
+cells <- photo()
+fs_check_images(list(fig1a = cells, fig2c = cells[100:1, ], fig3 = photo()))
 }
 \seealso{
+\code{\link[=fs_check_regions]{fs_check_regions()}} for parts copied within one picture.
+
 Other signals:
 \code{\link[=fs_check_references]{fs_check_references()}},
 \code{\link[=fs_check_regions]{fs_check_regions()}},

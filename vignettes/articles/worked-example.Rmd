@@ -82,16 +82,26 @@ fs_check_percentages("37.5", n = 20)$detail
 fs_check_pvalues("t(28) = 2.20, p = .036; F(1, 28) = 1.30, p = .01")[, c("unit_label", "flagged", "detail")]
 ```
 
-**Images.** The second panel is the first one mirrored; the third is different:
+**Images.** The first figure has two panels and the second has one, which is the left panel of the first, mirrored. The function cuts the figures into panels by itself and gives the corner of each one:
 
-```{r images, fig.height = 2.6, fig.alt = "Three panels of grey squares. The second is the mirror image of the first."}
+```{r images, fig.height = 2.6, fig.alt = "Two figures with panels of dark spots on grey. The panel of the second is the mirror image of the left panel of the first."}
 set.seed(4)
-blot <- function() matrix(runif(120), 12)[rep(1:12, each = 8), rep(1:10, each = 8)]
-a <- blot()
-panels <- list(`fig. 1a` = a, `fig. 3c` = a[, 80:1], `fig. 4` = blot())
-par(mfrow = c(1, 3), mar = c(1, 1, 2, 1))
-for (i in names(panels)) image(t(panels[[i]][96:1, ]), col = grey.colors(64), axes = FALSE, main = i)
-fs_check_images(panels)[, c("unit_id", "detail")]
+cells <- function() {
+  m <- matrix(0.8, 100, 120) + rnorm(12000, sd = 0.02)
+  for (i in 1:60) {
+    d <- sqrt((row(m) - runif(1, 1, 100))^2 + (col(m) - runif(1, 1, 120))^2)
+    m <- m - 0.4 * (d < runif(1, 2, 5))
+  }
+  pmax(m, 0)
+}
+a <- cells()
+figures <- list(`fig. 1` = cbind(a, matrix(1, 100, 20), cells()), `fig. 3` = a[, 120:1])
+layout(t(1:2), widths = c(260, 120))
+par(mar = c(1, 1, 2, 1))
+for (i in names(figures)) {
+  image(t(figures[[i]][100:1, ]), col = grey(0:64 / 64), zlim = 0:1, axes = FALSE, main = i)
+}
+fs_check_images(figures)[, c("unit_id", "detail")]
 ```
 
 **References.** `fs_check_references()` looks up each reference and tells which ones do not exist. It needs the internet:

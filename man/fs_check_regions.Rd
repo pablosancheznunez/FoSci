@@ -22,13 +22,17 @@ An \code{fs_signals} data frame with one row per copied region;
 \description{
 Finds regions with identical pixels in two places of one image, or in two
 images: bands, cells or background copied and pasted. All squares of \code{block}
-pixels with some texture are compared, and copies are reported when many
+pixels with the texture of a photograph are compared, so letters, lines and
+flat colours do not count, and copies are reported when many
 neighbouring squares agree on the same displacement.
 }
 \details{
-It needs pixels that have not been altered after the copy: use original files
-without loss, such as PNG. JPEG compression, resizing, rotation or retouching
-hide the copy; \code{\link[=fs_check_images]{fs_check_images()}} tolerates them for whole images.
+Like \code{\link[=fs_check_images]{fs_check_images()}}, it only looks at the photographs of a figure. It
+needs pixels that have not been altered after the copy: use original files
+without loss, such as PNG, and not the figures of a published article, which
+have nearly always been resized or compressed. JPEG compression, resizing,
+rotation or retouching hide the copy; \code{\link[=fs_check_images]{fs_check_images()}} tolerates them for
+whole panels.
 }
 \examples{
 set.seed(1)

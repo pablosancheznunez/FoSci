@@ -34,20 +34,52 @@ test_that("repeated rows and derived columns are found", {
   expect_equal(nrow(fs_check_duplicates(data.frame(a = 1:3, b = "x"))), 0)
 })
 
-blot <- function(seed) {
+# Spots of about five pixels on a grey background with grain.
+blot <- function(seed, rows = 96, cols = 100) {
   set.seed(seed)
-  matrix(stats::runif(120), 12)[rep(1:12, each = 8), rep(1:10, each = 8)]
+  spots <- matrix(as.numeric(stats::runif(rows * cols) < 0.02), rows)
+  0.75 - 3 * blur(spots, 2) + matrix(stats::rnorm(rows * cols, sd = 0.01), rows)
 }
 
-test_that("images match when turned, mirrored or resized", {
+test_that("images match when turned, mirrored, resized or partly shown", {
   a <- blot(1)
-  s <- fs_check_images(list(a = a, mirrored = a[, 80:1], turned = t(a[96:1, ]), small = a[seq(1, 96, 2), seq(1, 80, 2)],
-                            other = blot(2), flat = matrix(0.5, 40, 40)))
-  expect_equal(nrow(s), 6)
+  half <- a[rep(1:96, each = 2), rep(1:100, each = 2)]
+  s <- fs_check_images(list(a = a, mirrored = a[, 100:1], turned = t(a[96:1, ]), large = half, bright = a * 0.5 + 0.4,
+                            other = blot(2), flat = matrix(0.5, 80, 90)))
+  expect_equal(nrow(s), 10)
+  expect_true(all(s$flagged))
   expect_false(any(grepl("other|flat", s$unit_id)))
   expect_equal(attr(s, "not_screened"), 1)
+  part <- fs_check_images(list(a = a, moved = cbind(a[, 41:100], blot(3)[, 1:40])))
+  expect_match(part$detail, "in 60% of the panel, same position")
   expect_equal(nrow(fs_check_images(list(a))), 0)
   expect_error(fs_check_images("x.tif"), "PNG and JPEG")
+})
+
+test_that("figures are cut into panels, and text and graphs left out", {
+  gap <- function(rows, cols) matrix(1, rows, cols)
+  graph <- gap(96, 100)
+  graph[20:96, c(15:30, 45:60, 75:90)] <- 0.4
+  page <- function(...) rbind(gap(10, 220), cbind(gap(96, 10), ..1, gap(96, 10), ..2), gap(10, 220))
+  one <- page(blot(1), cbind(graph))
+  two <- page(graph, blot(1))
+  one <- cbind(one, gap(116, 4))
+  s <- fs_check_images(list(f1 = one, f2 = two))
+  expect_equal(s$unit_id, "f1 [11,11] ~ f2 [11,121]")
+  expect_true(s$flagged)
+  # Side by side in one figure they may be two channels.
+  s <- fs_check_images(list(f1 = page(blot(1), blot(1) * 0.8)))
+  expect_true(is.na(s$flagged))
+  expect_match(s$detail, "channels")
+  expect_equal(attr(fs_check_images(list(graph, two)), "not_screened"), 1)
+})
+
+test_that("patterns, bars and letters are not copied regions", {
+  hatch <- outer(1:120, 1:120, function(i, j) 0.4 + 0.3 * ((i + j) %% 8 < 4))
+  expect_equal(nrow(fs_check_regions(list(hatch))), 0)
+  bars <- matrix(1, 200, 200)
+  bars[50:200, c(20:60, 120:160)] <- 0.5
+  expect_equal(nrow(fs_check_regions(list(bars))), 0)
 })
 
 test_that("copied regions are located within and between images", {
