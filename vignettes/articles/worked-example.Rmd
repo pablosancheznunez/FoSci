@@ -32,7 +32,7 @@ Every row has the numbers behind it and the other ways to explain it. This is wh
 
 ```{r}
 journals <- s[s$flagged %in% TRUE & s$unit_type != "work", ]
-knitr::kable(as.data.frame(journals)[, c("signal", "unit_label", "unit_id", "detail")], row.names = FALSE)
+knitr::kable(as.data.frame(journals)[, c("signal", "unit_label", "detail")], row.names = FALSE)
 ```
 
 And these are the innocent explanations of the first one, which have to be ruled out before going further:

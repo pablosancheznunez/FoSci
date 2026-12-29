@@ -182,7 +182,7 @@ fs_report <- function(x, path, corpus = NULL, title = NULL) {
     "<tr><td>", html_escape(items$unit_type), "</td><td>", html_escape(items$unit_id), "</td><td>",
     html_escape(items$claim), "</td><td><span class=\"lvl ", items$evidence_level, "\">", items$evidence_level,
     "</span></td><td>", html_escape(items$source), "</td><td>",
-    html_escape(gsub(" | ", "; ", items$alternatives, fixed = TRUE)), "</td></tr>", collapse = "\n"
+    html_escape(gsub(" | ", " ", items$alternatives, fixed = TRUE)), "</td></tr>", collapse = "\n"
   ) else "<tr><td colspan=\"6\">No items.</td></tr>"
   html <- paste0(
     "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>", html_escape(title), "</title>",

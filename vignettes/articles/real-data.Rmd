@@ -2,7 +2,7 @@
 title: "Real data: what works and what does not"
 ---
 
-Simulated corpora show that the code does what it says. These are the results with real records, all gathered on 28 December 2026. No threshold was adjusted to improve them.
+Simulated corpora show that the code does what it says. These are the results with real records, all gathered on 28 December 2026. The thresholds of the signals in the table of retracted articles were not adjusted to improve it. Two rules did change after seeing real records, and both now flag less: words need an exact test besides the ratio, because in the corpus of three journals the ratio alone flagged 113 ordinary words, and trials without results are no longer flagged. The word samples below were drawn after that change.
 
 ## Changes in a whole literature: it works
 
