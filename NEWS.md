@@ -1,3 +1,8 @@
+# FoSci 0.4.1
+
+* When the daily quota of OpenAlex is spent, the error says how to go on: with a
+  free key in `OPENALEX_API_KEY`.
+
 # FoSci 0.4.0
 
 New:

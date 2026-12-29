@@ -73,3 +73,13 @@ test_that("OpenAlex queries include retracted works and sample when there are to
   expect_true(x$provenance$sampled)
   expect_error(fs_collect_openalex("a:b", max_works = 0), "positive")
 })
+
+test_that("a spent daily quota of OpenAlex says how to go on", {
+  local_mocked_bindings(curl_fetch_memory = function(url, handle) {
+    list(status_code = 429L, content = charToRaw('{"message": "Insufficient budget."}'))
+  }, .package = "curl")
+  local_mocked_bindings(Sys.sleep = function(time) NULL, .package = "base")
+  expect_error(get_text("https://api.openalex.org/works?api_key=secret"), "Insufficient budget.*OPENALEX_API_KEY")
+  e <- tryCatch(get_text("https://api.openalex.org/works?api_key=secret"), error = conditionMessage)
+  expect_no_match(e, "secret")
+})

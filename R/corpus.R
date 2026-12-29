@@ -271,7 +271,9 @@ get_text <- function(url) {
   if (res$status_code >= 400) {
     said <- tryCatch(jsonlite::fromJSON(out)$message, error = function(e) NULL)
     stop("HTTP ", res$status_code, " from ", shown, if (is.character(said)) paste0("\n", substr(said[1], 1, 300)),
-         call. = FALSE)
+         if (res$status_code == 429 && grepl("openalex", url, fixed = TRUE)) {
+           "\nOpenAlex gives a small number of requests per day without a key. Set a free one in OPENALEX_API_KEY."
+         }, call. = FALSE)
   }
   out
 }
