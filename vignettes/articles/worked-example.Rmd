@@ -62,10 +62,23 @@ knitr::kable(p[p$evidence_level == "pattern", c("work_id", "title", "signals")],
 
 ## 3. Check single articles
 
-**Numbers.** A mean of 28 whole numbers cannot be 5.19, and one of these p-values does not match its test:
+**The whole text.** `fs_check_article()` runs everything that a text allows:
+
+```{r}
+text <- c("Certainly! Here is a possible introduction for your topic.",
+          "We trained a profound neural organization with 120 patients.",
+          "The groups differed, t(28) = 2.20, p = .001.",
+          "ORCID: 0000-0002-1825-0098. The authors declare no conflict of interest.")
+a <- fs_check_article(text)
+knitr::kable(as.data.frame(a)[a$flagged %in% TRUE, c("signal", "detail")], row.names = FALSE)
+```
+
+**Numbers.** A mean of 28 whole numbers cannot be 5.19, some standard deviations and percentages cannot exist either, and one of these p-values does not match its test:
 
 ```{r}
 fs_check_means(c("5.19", "5.18"), n = 28)[, c("observed", "flagged", "detail")]
+fs_check_sds("3.44", "2.47", n = 18)$detail
+fs_check_percentages("37.5", n = 20)$detail
 fs_check_pvalues("t(28) = 2.20, p = .036; F(1, 28) = 1.30, p = .01")[, c("unit_label", "flagged", "detail")]
 ```
 

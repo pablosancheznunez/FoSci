@@ -27,18 +27,23 @@
 #' }
 #' }
 fs_check_references <- function(references, threshold = 0.6) {
+  check_args()
   if (!is.data.frame(references) || !any(c("doi", "title") %in% names(references))) {
     stop("`references` needs a column `doi` or `title`.", call. = FALSE)
   }
   n <- nrow(references)
+  if (!n) return(signal_frame("references", "1.1.0", character(), character()))
   doi <- if ("doi" %in% names(references)) clean_doi(references$doi) else rep(NA_character_, n)
   title <- if ("title" %in% names(references)) as.character(references$title) else rep(NA_character_, n)
   title[!nzchar(trimws(title))] <- NA_character_
-  checks <- lapply(seq_len(n), function(i) check_reference(doi[i], title[i], threshold))
+  checks <- lapply(seq_len(n), function(i) {
+    tryCatch(check_reference(doi[i], title[i], threshold), error = function(e) {
+      list(flagged = NA, detail = "not checked: the service did not answer", similarity = NA_real_)
+    })
+  })
   get <- function(what) vapply(checks, function(k) k[[what]], checks[[1]][[what]])
-  if (!n) return(signal_frame("references", "1.0.0", character(), character()))
   signal_frame(
-    "references", "1.0.0", "reference", sprintf("reference %03d", seq_len(n)), ifelse(is.na(title), doi, title),
+    "references", "1.1.0", "reference", sprintf("reference %03d", seq_len(n)), ifelse(is.na(title), doi, title),
     observed = get("similarity"), statistic = get("similarity"), n = 1L, flagged = get("flagged"),
     detail = get("detail"),
     alternatives = c("Books, reports, theses and older or regional works are often not in Crossref.",
@@ -66,9 +71,10 @@ check_reference <- function(doi, title, threshold) {
     if (s >= threshold) return(answer(FALSE, "the DOI exists and the title matches", s))
     return(answer(TRUE, paste0("the DOI belongs to \"", work$title[[1]], "\""), s))
   }
-  found <- lookup(paste0("https://api.crossref.org/works?rows=5&select=DOI,title,subtitle&query.bibliographic=",
+  answered <- lookup(paste0("https://api.crossref.org/works?rows=5&select=DOI,title,subtitle&query.bibliographic=",
                          utils::URLencode(title, reserved = TRUE)))$message$items
-  found <- Filter(function(w) length(w$title) > 0, found)
+  if (is.null(answered)) stop("No answer from Crossref.", call. = FALSE)
+  found <- Filter(function(w) length(w$title) > 0, answered)
   if (!length(found)) return(answer(TRUE, "no similar title found"))
   s <- vapply(found, function(w) title_similarity(title, w), 0)
   best <- found[[which.max(s)]]

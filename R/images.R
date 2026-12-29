@@ -21,6 +21,7 @@
 #' other <- matrix(runif(12 * 10), 12)[rep(1:12, each = 8), rep(1:10, each = 8)]
 #' fs_check_images(list(fig1a = blot, fig2c = blot[96:1, ], fig3 = other))
 fs_check_images <- function(images, max_distance = 0.1) {
+  check_args()
   images <- as_images(images)
   ids <- names(images)
   hashes <- lapply(images, function(m) image_hashes(grey(m)))
@@ -119,6 +120,7 @@ shrink <- function(m, rows, cols) {
 #' m[71:110, 61:100] <- m[11:50, 11:50]
 #' fs_check_regions(list(blot = m))
 fs_check_regions <- function(images, block = 16, min_blocks = 50) {
+  check_args()
   if (block < 8 || block %% 4 != 0) stop("`block` must be a multiple of 4, at least 8.", call. = FALSE)
   images <- as_images(images)
   squares <- do.call(rbind, lapply(seq_along(images), function(i) {
@@ -130,7 +132,7 @@ fs_check_regions <- function(images, block = 16, min_blocks = 50) {
             "Images stitched from overlapping fields repeat their borders.")
   empty <- signal_frame("image_regions", "1.0.0", character(), character())
   if (is.null(squares)) return(empty)
-  squares <- squares[order(squares$key, squares$image, squares$col, squares$row), , drop = FALSE]
+  squares <- squares[order(squares$key, squares$image, squares$col, squares$row, method = "radix"), , drop = FALSE]
   n <- nrow(squares)
   # Equal keys are now together; compare each square with the next three.
   pairs <- do.call(rbind, lapply(1:3, function(lag) {
@@ -192,7 +194,7 @@ as_images <- function(images) {
     ids <- if (anyDuplicated(basename(images))) images else basename(images)
     images <- stats::setNames(lapply(images, read_image), ids)
   }
-  if (!is.list(images)) stop("`images` must be file paths or a list of matrices.", call. = FALSE)
+  if (!is.list(images) || !length(images)) stop("`images` must be file paths or a list of matrices.", call. = FALSE)
   if (is.null(names(images))) names(images) <- paste("image", seq_along(images))
   images
 }

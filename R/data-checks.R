@@ -7,6 +7,10 @@
 #'   of `n` whole numbers can only take some values, and a reported mean
 #'   outside them cannot be right. Only for whole-number data such as Likert
 #'   items and counts.
+#' * `fs_check_sds()` is the GRIMMER test (Anaya, 2016), the same idea for
+#'   standard deviations: the squares of whole numbers also add up to a whole
+#'   number.
+#' * `fs_check_percentages()` flags percentages that no count out of `n` gives.
 #' * `fs_check_pvalues()` finds results in APA style in a text, such as
 #'   `t(28) = 2.20, p = .036`, recomputes the p-value and flags those that do
 #'   not match, allowing for rounding and for one-tailed tests.
@@ -15,15 +19,19 @@
 #' * `fs_check_duplicates()` finds repeated rows in a dataset, and columns that
 #'   are another column plus or times a constant.
 #'
-#' The packages scrutiny and statcheck go further into the first two.
+#' The packages scrutiny and statcheck go further into means and p-values.
 #'
 #' @param mean Reported means **as text**, because `"3.50"` and `"3.5"` do not
 #'   say the same.
-#' @param n Number of participants behind each mean.
+#' @param n Number of participants behind each result.
 #' @param items Number of whole-number items averaged per participant.
 #' @param ids Names of the results.
 #' @return An `fs_signals` data frame.
-#' @references Brown, N. J. L. and Heathers, J. A. J. (2017). The GRIM test: a
+#' @references Anaya, J. (2016). The GRIMMER test: a method for testing the
+#'   validity of reported measures of variability. *PeerJ Preprints*, 4,
+#'   e2400v1. \doi{10.7287/peerj.preprints.2400v1}
+#'
+#'   Brown, N. J. L. and Heathers, J. A. J. (2017). The GRIM test: a
 #'   simple technique detects numerous anomalies in the reporting of results in
 #'   psychology. *Social Psychological and Personality Science*, 8(4), 363-369.
 #'   \doi{10.1177/1948550616673876}
@@ -32,9 +40,10 @@
 #' @examples
 #' fs_check_means(c("5.19", "5.18"), n = 28)
 fs_check_means <- function(mean, n, items = 1, ids = seq_along(mean)) {
+  check_args()
   if (!is.character(mean)) stop("Give `mean` as text, for example \"3.50\", to keep its final zeros.", call. = FALSE)
   if (!length(n) %in% c(1L, length(mean))) stop("Give one `n`, or one per mean.", call. = FALSE)
-  if (!is.numeric(items) || anyNA(items) || any(items < 1) || any(items != round(items))) {
+  if (!is.numeric(items) || anyNA(items) || any(items < 1 | items > 1e6) || any(items != round(items))) {
     stop("`items` must be a positive whole number.", call. = FALSE)
   }
   if (length(ids) != length(mean)) stop("`ids` must have one value per mean.", call. = FALSE)
@@ -44,7 +53,7 @@ fs_check_means <- function(mean, n, items = 1, ids = seq_along(mean)) {
   ids <- ids[known]
   mean <- trimws(mean[known])
   if (any(!grepl("^-?[0-9]*\\.?[0-9]+$", mean))) stop("`mean` must contain numbers with a decimal point.", call. = FALSE)
-  if (!is.numeric(n) || anyNA(n) || any(n < 1) || any(n != round(n))) {
+  if (!is.numeric(n) || anyNA(n) || any(n < 1 | n > 1e9) || any(n != round(n))) {
     stop("`n` must contain positive whole numbers.", call. = FALSE)
   }
   decimals <- ifelse(grepl(".", mean, fixed = TRUE), nchar(sub("^.*\\.", "", mean)), 0L)
@@ -71,6 +80,7 @@ fs_check_means <- function(mean, n, items = 1, ids = seq_along(mean)) {
 #' @examples
 #' fs_check_pvalues("Groups differed, t(28) = 2.20, p = .036; F(1, 28) = 1.30, p = .01.")
 fs_check_pvalues <- function(text) {
+  check_args()
   text <- gsub("\\s+", " ", paste(utf8(text[!is.na(text)]), collapse = " "))
   text <- gsub("[\u2212\u2013]", "-", text)
   num <- "-?[0-9]*\\.?[0-9]+"
@@ -127,6 +137,7 @@ fs_check_pvalues <- function(text) {
 #' set.seed(1)
 #' fs_check_digits(round(rnorm(500, 50, 12), 1))
 fs_check_digits <- function(x, digit = c("last", "first"), alpha = 0.001, id = "numbers") {
+  check_args()
   digit <- match.arg(digit)
   s <- if (is.numeric(x)) format(x, scientific = FALSE, trim = TRUE, digits = 15) else trimws(as.character(x))
   # format() gives all numbers the same decimals, which restores final zeros.
@@ -167,6 +178,7 @@ fs_check_digits <- function(x, digit = c("last", "first"), alpha = 0.001, id = "
 #' s <- fs_check_duplicates(d)
 #' s[s$flagged, c("unit_id", "detail")]
 fs_check_duplicates <- function(data, min_columns = 3) {
+  check_args()
   if (!is.data.frame(data) || !ncol(data)) stop("`data` must be a data frame with columns.", call. = FALSE)
   alts <- c("Rows can repeat when variables have few values, such as sex or Likert items.",
             "Repeated exports or joins duplicate rows by mistake.",
@@ -194,4 +206,101 @@ fs_check_duplicates <- function(data, min_columns = 3) {
     signal_frame("duplicates", "1.0.0", "column_pair", found$id, n = found$n, flagged = TRUE,
                  detail = paste("the columns have", found$how), alternatives = alts)
   bind_signals(rows, columns)
+}
+
+#' @rdname fs_checks
+#' @param sd Standard deviations, as text.
+#' @param percentage Percentages, as text without the sign, for example
+#'   `"37.5"`.
+#' @export
+#' @examples
+#'
+#' # No 18 whole numbers have this mean and this standard deviation.
+#' fs_check_sds("3.44", "2.47", n = 18)[, c("flagged", "detail")]
+#' # 20 people cannot give 37.5 %.
+#' fs_check_percentages("37.5", n = 20)[, c("flagged", "detail")]
+fs_check_sds <- function(mean, sd, n, items = 1, ids = seq_along(mean)) {
+  check_args()
+  if (!is.character(mean) || !is.character(sd)) {
+    stop("Give `mean` and `sd` as text, for example \"3.50\", to keep their final zeros.", call. = FALSE)
+  }
+  k <- length(mean)
+  if (length(sd) != k || length(ids) != k) stop("`mean`, `sd` and `ids` must have the same length.", call. = FALSE)
+  if (!is.numeric(n) || !length(n) %in% c(1L, k) || anyNA(n) || any(n < 2 | n > 1e6 | n != round(n))) {
+    stop("`n` must be whole numbers from 2, one or one per mean.", call. = FALSE)
+  }
+  if (!is.numeric(items) || !length(items) %in% c(1L, k) || anyNA(items) || any(items < 1 | items > 1e3 | items != round(items))) {
+    stop("`items` must be positive whole numbers, one or one per mean.", call. = FALSE)
+  }
+  n <- rep_len(n, k)
+  items <- rep_len(items, k)
+  number <- "^-?[0-9]*\\.?[0-9]+$"
+  known <- !is.na(mean) & !is.na(sd)
+  if (any(!grepl(number, trimws(mean[known]))) || any(!grepl("^[0-9]*\\.?[0-9]+$", trimws(sd[known])))) {
+    stop("`mean` and `sd` must contain numbers with a decimal point.", call. = FALSE)
+  }
+  result <- vapply(which(known), function(i) possible_sd(trimws(mean[i]), trimws(sd[i]), n[i], items[i]), "")
+  signal_frame(
+    "sds", "1.0.0", "result", as.character(ids[known]), observed = as.numeric(sd[known]), n = n[known],
+    flagged = ifelse(result == "not testable", NA, result != "possible"),
+    detail = c(possible = "possible", mean = "no set of whole numbers has this mean",
+               sd = "no set of whole numbers has this mean and this standard deviation",
+               `not testable` = "not testable: with so many cases or so few decimals almost any value is possible")[result],
+    alternatives = c("The sample behind the result may be smaller than the one reported, because of missing data.",
+                     "The variable may not be made of whole numbers, or it may be weighted or adjusted.",
+                     "The authors may have divided by n and not by n - 1, or reported a standard error.",
+                     "Typing or rounding errors.")
+  )
+}
+
+# GRIMMER: the sum of whole numbers and the sum of their squares are whole and
+# both even or both odd.
+possible_sd <- function(mean, sd, n, items) {
+  half <- function(x) 0.5 * 10^-(if (grepl(".", x, fixed = TRUE)) nchar(sub("^.*\\.", "", x)) else 0) + 1e-9
+  low <- (as.numeric(mean) - half(mean)) * items * n
+  high <- (as.numeric(mean) + half(mean)) * items * n
+  if (high - low > 1000) return("not testable")
+  totals <- if (ceiling(low) <= floor(high)) ceiling(low):floor(high) else return("mean")
+  s <- as.numeric(sd) * items
+  h <- half(sd) * items
+  from <- (n - 1) * max(s - h, 0)^2 + totals^2 / n
+  to <- (n - 1) * (s + h)^2 + totals^2 / n
+  if (all(to - from >= 2)) return("not testable")
+  # The most equal numbers that add up to the total give the smallest sum.
+  q <- floor(totals / n)
+  r <- totals - q * n
+  from <- pmax(ceiling(from - 1e-6), r * (q + 1)^2 + (n - r) * q^2)
+  from <- from + (from - totals) %% 2
+  if (any(from <= floor(to + 1e-6))) "possible" else "sd"
+}
+
+#' @rdname fs_checks
+#' @export
+fs_check_percentages <- function(percentage, n, ids = seq_along(percentage)) {
+  check_args()
+  if (!is.character(percentage)) stop("Give `percentage` as text, for example \"37.50\", to keep its final zeros.", call. = FALSE)
+  k <- length(percentage)
+  if (length(ids) != k) stop("`ids` must have one value per percentage.", call. = FALSE)
+  if (!is.numeric(n) || !length(n) %in% c(1L, k) || anyNA(n) || any(n < 1 | n > 1e9 | n != round(n))) {
+    stop("`n` must be positive whole numbers, one or one per percentage.", call. = FALSE)
+  }
+  known <- !is.na(percentage)
+  x <- trimws(percentage[known])
+  n <- rep_len(n, k)[known]
+  if (any(!grepl("^[0-9]*\\.?[0-9]+$", x))) stop("`percentage` must contain numbers with a decimal point.", call. = FALSE)
+  value <- as.numeric(x)
+  decimals <- ifelse(grepl(".", x, fixed = TRUE), nchar(sub("^.*\\.", "", x)), 0L)
+  nearest <- 100 * round(value * n / 100) / n
+  possible <- abs(nearest - value) <= 0.5 * 10^-decimals + 1e-9 & value <= 100
+  testable <- n < 100 * 10^decimals | value > 100
+  signal_frame(
+    "percentages", "1.0.0", "result", as.character(ids[known]), observed = value, expected = nearest, n = n,
+    flagged = ifelse(testable, !possible, NA),
+    detail = ifelse(!testable, sprintf("not testable: with %.0f cases any value is possible", n),
+                    ifelse(possible, "possible", sprintf("no count out of %.0f gives this percentage", n))),
+    alternatives = c("The percentage may refer to fewer cases than the total, because of missing data.",
+                     "Weighted or adjusted percentages do not follow the count.",
+                     "A percentage of change can be over 100.",
+                     "Typing or rounding errors.")
+  )
 }

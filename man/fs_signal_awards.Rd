@@ -27,9 +27,16 @@ nothing to do with each other, and for works published before their grant
 began. Grant numbers are copied between unrelated manuscripts to look
 respectable or to justify a project.
 }
+\details{
+Databases often hold pieces of numbers and names of programmes, such as
+\code{"H2020"} or \code{"2019/"}. An identifier with fewer than four digits, or that is
+part of two or more longer ones of the same funder, is not judged (\code{flagged}
+is \code{NA}).
+}
 \examples{
 x <- fs_simulate(seed = 1)
-awards <- data.frame(work_id = x$works$work_id[1:8], award_id = rep(c("G-1", "G-2"), c(6, 2)))
+awards <- data.frame(work_id = x$works$work_id[1:8],
+                     award_id = rep(c("AB-10001", "AB-10002"), c(6, 2)))
 fs_signal_awards(x, awards)[, c("unit_id", "flagged", "detail")]
 }
 \seealso{

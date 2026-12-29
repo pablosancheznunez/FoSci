@@ -20,6 +20,7 @@
 #' s <- fs_signal_journal_identity(fs_simulate(seed = 1))
 #' s[s$flagged, c("unit_id", "detail")]
 fs_signal_journal_identity <- function(corpus, hijacked = NULL) {
+  check_args()
   check_corpus(corpus)
   w <- corpus$works
   if (is.null(w$issn)) w$issn <- rep(NA_character_, nrow(w))
@@ -95,6 +96,7 @@ valid_issn <- function(x) {
 #' s <- fs_signal_review_times(fs_simulate(seed = 1))
 #' s[s$flagged & s$unit_type == "source", c("unit_id", "detail")]
 fs_signal_review_times <- function(corpus, min_days = 7, fast_days = 21, min_works = 20, conf = 0.95) {
+  check_args()
   check_corpus(corpus)
   need_columns(corpus, "works", c("received", "accepted"), "fs_add_review_dates()")
   w <- corpus$works
@@ -114,7 +116,7 @@ fs_signal_review_times <- function(corpus, min_days = 7, fast_days = 21, min_wor
   )
   fast <- (days <= fast_days)[!is.na(w$source_id)]
   src <- w$source_id[!is.na(w$source_id)]
-  units <- sort(unique(src))
+  units <- sort(unique(src), method = "radix")
   n <- vapply(units, function(u) sum(src == u), 0L, USE.NAMES = FALSE)
   k <- vapply(units, function(u) sum(fast[src == u]), 0L, USE.NAMES = FALSE)
   p0 <- if (length(fast)) mean(fast) else NA_real_
@@ -154,6 +156,7 @@ as_date <- function(x) {
 #' s <- fs_signal_source_growth(fs_simulate(seed = 1))
 #' s[s$flagged, c("unit_id", "observed", "expected", "detail")]
 fs_signal_source_growth <- function(corpus, ratio = 3, min_works = 30) {
+  check_args()
   check_corpus(corpus)
   w <- corpus$works[!is.na(corpus$works$source_id) & !is.na(corpus$works$year) &
                       !is_notice(corpus$works$type), , drop = FALSE]
@@ -198,6 +201,7 @@ fs_signal_source_growth <- function(corpus, ratio = 3, min_works = 30) {
 #' @examples
 #' fs_signal_affiliations(fs_simulate(seed = 1))
 fs_signal_affiliations <- function(corpus, min_institutions = 5) {
+  check_args()
   check_corpus(corpus)
   a <- corpus$authorships
   a <- unique(a[!is.na(a$author_id) & !is.na(a$institution_id), c("work_id", "author_id", "institution_id"), drop = FALSE])
@@ -232,6 +236,7 @@ fs_signal_affiliations <- function(corpus, min_institutions = 5) {
 #' @examples
 #' fs_signal_contacts(fs_simulate(seed = 1))
 fs_signal_contacts <- function(corpus, min_authors = 2) {
+  check_args()
   check_corpus(corpus)
   need_columns(corpus, "authorships", "email")
   a <- corpus$authorships
@@ -276,6 +281,7 @@ fs_signal_contacts <- function(corpus, min_authors = 2) {
 #'                                            package = "FoSci"))
 #' fs_signal_retracted_references(x, fs_link_retractions(x, rw))
 fs_signal_retracted_references <- function(corpus, retractions) {
+  check_args()
   check_corpus(corpus)
   if (!is.data.frame(retractions) || !all(c("work_id", "nature", "retraction_date") %in% names(retractions))) {
     stop("`retractions` must come from fs_link_retractions().", call. = FALSE)
@@ -330,6 +336,7 @@ notice_date <- function(x) {
 #' printed <- x$references[x$references$work_id == "W0001", ]
 #' fs_signal_sneaked_references(x, printed[-(1:4), ])
 fs_signal_sneaked_references <- function(corpus, printed, min_extra = 3) {
+  check_args()
   check_corpus(corpus)
   if (!is.data.frame(printed) || !all(c("work_id", "cited_id") %in% names(printed))) {
     stop("`printed` needs columns `work_id` and `cited_id`.", call. = FALSE)
@@ -368,6 +375,7 @@ fs_signal_sneaked_references <- function(corpus, printed, min_extra = 3) {
 #' new$works$title[1] <- "Another title"
 #' fs_signal_silent_changes(old, new)
 fs_signal_silent_changes <- function(old, new, corrected = character()) {
+  check_args()
   check_corpus(old)
   check_corpus(new)
   ids <- intersect(old$works$work_id, new$works$work_id)
@@ -428,6 +436,7 @@ fs_signal_silent_changes <- function(old, new, corrected = character()) {
 #' s[s$flagged, c("unit_id", "observed", "detail")]
 fs_signal_author_citations <- function(corpus, include_individuals = FALSE, min_flow = 5, min_share = 0.1,
                                        max_authors = 20) {
+  check_args()
   check_corpus(corpus)
   check_individuals(include_individuals)
   a <- unique(corpus$authorships[!is.na(corpus$authorships$author_id), c("work_id", "author_id"), drop = FALSE])
@@ -441,7 +450,7 @@ fs_signal_author_citations <- function(corpus, include_individuals = FALSE, min_
   empty <- signal_frame("author_citations", "1.0.0", character(), character())
   if (!nrow(d)) return(empty)
   given <- table(d$from)
-  id <- sort(unique(c(d$from, d$to)))
+  id <- sort(unique(c(d$from, d$to)), method = "radix")
   from <- match(d$from, id)
   to <- match(d$to, id)
   code <- from * (length(id) + 1) + to

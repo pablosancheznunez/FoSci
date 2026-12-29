@@ -16,6 +16,7 @@
 #'                             "0378-5955", "10.1000/182"))
 #' s[, c("unit_label", "flagged", "detail")]
 fs_check_identifiers <- function(x, type = NULL) {
+  check_args()
   known <- c("orcid", "ror", "issn", "isbn", "doi", "nct")
   id <- sub("^(https?://)?(www\\.)?(dx\\.)?(orcid\\.org|ror\\.org|doi\\.org|clinicaltrials\\.gov/(ct2/show|study))/", "",
             trimws(as.character(x)), ignore.case = TRUE)
@@ -85,6 +86,7 @@ valid_ror <- function(x) {
 #' if (curl::has_internet()) fs_check_links("https://www.r-project.org/this-page-does-not-exist")
 #' }
 fs_check_links <- function(urls) {
+  check_args()
   urls <- unique(as.character(urls[!is.na(urls)]))
   if (!all(grepl("^https?://", urls))) stop("`urls` must begin with http:// or https://.", call. = FALSE)
   status <- vapply(urls, visit, 0L, USE.NAMES = FALSE)
@@ -111,6 +113,7 @@ visit <- function(url) {
 #'   repetitions.
 #' @export
 fs_extract_links <- function(text) {
+  check_args()
   text <- paste(text[!is.na(text)], collapse = " ")
   found <- regmatches(text, gregexpr("https?://[^\\s<>\"'\\]}|]+", text, perl = TRUE))[[1]]
   found <- sub("[.,;:!?]+$", "", found)
@@ -131,10 +134,18 @@ fs_extract_links <- function(text) {
 #' unlikely to come from the randomisation described (Carlisle, 2017).
 #'
 #' Give one row per continuous variable. The p-values of the rows are combined
-#' with Stouffer's method, which assumes that the variables are independent.
+#' with Stouffer's method. Baseline variables are usually related (weight and
+#' body mass index, for example), so the method allows for some correlation
+#' between them. Variables with a standard deviation of zero are left out.
+#'
+#' Tables that look too different often give standard errors as if they were
+#' standard deviations. When that reading would make the table ordinary, it is
+#' not flagged (`flagged` is `NA`) and `detail` says so.
 #'
 #' @param m1,sd1,n1,m2,sd2,n2 Mean, standard deviation and size of each group.
 #' @param alpha Two-sided significance level of the combined test.
+#' @param correlation Average correlation assumed between variables; 0 is the
+#'   original method.
 #' @param min_variables With fewer variables the table is not judged.
 #' @param id Name of the trial.
 #' @return An `fs_signals` data frame with one row; `observed` is the combined
@@ -150,30 +161,42 @@ fs_extract_links <- function(text) {
 #' # Six variables with nearly identical groups of 50.
 #' fs_check_baseline(m1 = c(54.1, 27.3, 132, 81.2, 5.61, 98.4), sd1 = c(9, 4, 15, 9, 1.2, 14), n1 = 50,
 #'                   m2 = c(54.2, 27.3, 132, 81.1, 5.60, 98.5), sd2 = c(9, 4, 15, 9, 1.2, 14), n2 = 50)
-fs_check_baseline <- function(m1, sd1, n1, m2, sd2, n2, alpha = 0.001, min_variables = 5, id = "trial") {
-  d <- data.frame(m1, sd1, n1, m2, sd2, n2)
+fs_check_baseline <- function(m1, sd1, n1, m2, sd2, n2, alpha = 0.001, correlation = 0.1, min_variables = 5,
+                              id = "trial") {
+  check_args()
+  d <- list(m1, sd1, n1, m2, sd2, n2)
   if (!all(vapply(d, is.numeric, NA))) stop("All values must be numbers.", call. = FALSE)
+  if (!all(lengths(d) %in% c(1L, max(lengths(d))))) stop("Give one value per variable, or a single one for all.", call. = FALSE)
+  if (any(is.infinite(unlist(d)))) stop("All values must be finite.", call. = FALSE)
+  d <- data.frame(m1, sd1, n1, m2, sd2, n2)
   d <- d[stats::complete.cases(d), , drop = FALSE]
   if (any(d$sd1 < 0 | d$sd2 < 0 | d$n1 < 2 | d$n2 < 2)) {
     stop("Standard deviations cannot be negative and groups need at least two participants.", call. = FALSE)
   }
-  d <- d[d$sd1 + d$sd2 > 0, , drop = FALSE]
-  v1 <- d$sd1^2 / d$n1
-  v2 <- d$sd2^2 / d$n2
-  t <- abs(d$m1 - d$m2) / sqrt(v1 + v2)
-  p <- 2 * stats::pt(-t, (v1 + v2)^2 / (v1^2 / (d$n1 - 1) + v2^2 / (d$n2 - 1)))
-  # Limits keep the exact 0 and 1 that rounded tables give from being infinite.
-  z <- stats::qnorm(pmin(pmax(p, 1e-10), 0.99))
-  k <- length(z)
+  if (correlation >= 1) stop("`correlation` must be less than 1.", call. = FALSE)
+  d <- d[d$sd1 > 0 & d$sd2 > 0, , drop = FALSE]
+  k <- nrow(d)
   enough <- k >= min_variables
-  combined <- if (k) stats::pnorm(sum(z) / sqrt(k)) else NA_real_
+  combine <- function(v1, v2) {
+    t <- abs(d$m1 - d$m2) / sqrt(v1 + v2)
+    p <- 2 * stats::pt(-t, (v1 + v2)^2 / (v1^2 / (d$n1 - 1) + v2^2 / (d$n2 - 1)))
+    # Limits keep the exact 0 and 1 that rounded tables give from being infinite.
+    z <- stats::qnorm(pmin(pmax(p, 1e-10), 0.99))
+    if (k) stats::pnorm(sum(z) / sqrt(k + k * (k - 1) * correlation)) else NA_real_
+  }
+  combined <- combine(d$sd1^2 / d$n1, d$sd2^2 / d$n2)
+  extreme <- function(p) p < alpha / 2 | p > 1 - alpha / 2
+  errors <- enough && combined < alpha / 2 && !extreme(combine(d$sd1^2, d$sd2^2))
   signal_frame(
-    "baseline", "1.0.0", "trial", id, observed = combined, expected = 0.5, n = k,
-    flagged = if (enough) combined < alpha / 2 | combined > 1 - alpha / 2 else NA,
+    "baseline", "1.1.0", "trial", id, observed = combined, expected = 0.5, n = k,
+    flagged = if (enough && !errors) extreme(combined) else NA,
     detail = if (!enough) "too few variables to test" else
       sprintf("%d variables, combined p = %.2g: %s", k, combined,
-              if (combined > 1 - alpha / 2) "groups too alike" else if (combined < alpha / 2) "groups too different" else "as expected by chance"),
-    alternatives = c("Baseline variables are often correlated, which makes extreme results more frequent.",
+              if (combined > 1 - alpha / 2) "groups too alike" else if (errors)
+                "groups too different, unless the deviations are standard errors" else if (combined < alpha / 2) "groups too different" else "as expected by chance"),
+    alternatives = c("In crossover trials the same participants are in both groups, which are then identical.",
+                     "When whole schools or hospitals are randomised, or groups are not randomised, larger differences are normal.",
+                     "Baseline variables are often correlated, which makes extreme results more frequent.",
                      "Stratified or minimised allocation makes the groups more alike on purpose.",
                      "Standard errors reported as standard deviations, and strong rounding, distort the test."))
 }

@@ -60,7 +60,7 @@ reference:
   desc: They only run on request, and their results must not be published as lists of names.
   contents: [fs_signal_productivity, fs_signal_author_citations]
 - title: Checks of single articles
-  contents: [fs_checks, fs_check_images, fs_check_regions, fs_check_references, fs_check_baseline,
+  contents: [fs_check_article, fs_checks, fs_check_images, fs_check_regions, fs_check_references, fs_check_baseline,
              fs_check_identifiers, fs_check_links]
 - title: Combine, validate and document
   contents: [fs_pm_screen, fs_network, fs_trace_mentions, fs_validate, fs_case, fs_check_wording, fs_report]

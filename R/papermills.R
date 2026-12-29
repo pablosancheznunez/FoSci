@@ -37,7 +37,9 @@
 #' table(pm$evidence_level)
 #' head(pm[pm$evidence_level == "pattern", ])
 fs_pm_screen <- function(corpus, retractions = NULL, ...) {
+  check_args()
   check_corpus(corpus)
+  if (!is.null(retractions)) need_table(retractions, c("work_id", "nature", "reasons"), "retractions")
   tt <- fs_signal_title_templates(corpus, ...)
   tp <- fs_signal_tortured_phrases(corpus)
   w <- corpus$works
@@ -51,7 +53,7 @@ fs_pm_screen <- function(corpus, retractions = NULL, ...) {
                     n_signals = n, evidence_level = ifelse(n >= 2, "pattern", "signal"),
                     stringsAsFactors = FALSE)[keep, , drop = FALSE]
   if (!is.null(retractions)) {
-    rank <- order(retractions$work_id, retractions$nature != "Retraction")
+    rank <- order(retractions$work_id, retractions$nature != "Retraction", method = "radix")
     retractions <- retractions[rank, , drop = FALSE]
     all_reasons <- vapply(split(retractions$reasons, retractions$work_id),
                           function(r) paste(unique(r[nzchar(r)]), collapse = ";"), "")
@@ -62,7 +64,7 @@ fs_pm_screen <- function(corpus, retractions = NULL, ...) {
     out$notice_states_paper_mill <- grepl("paper mill", retractions$reasons[i], ignore.case = TRUE)
     out$notice_evidence_level <- retractions$evidence_level[i]
   }
-  out <- out[order(out$work_id), , drop = FALSE]
+  out <- out[order(out$work_id, method = "radix"), , drop = FALSE]
   rownames(out) <- NULL
   out
 }

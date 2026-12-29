@@ -20,6 +20,7 @@
 #' @examples
 #' fs_signal_text_overlap(fs_simulate(seed = 1))
 fs_signal_text_overlap <- function(corpus, threshold = 0.2, words = 5, min_words = 20, min_cluster = 2) {
+  check_args()
   check_corpus(corpus)
   w <- corpus$works[!is_notice(corpus$works$type), , drop = FALSE]
   g <- similar_groups(similar_pairs(word_runs(w$abstract, words, min_words), threshold), min_cluster)
@@ -46,6 +47,7 @@ fs_signal_text_overlap <- function(corpus, threshold = 0.2, words = 5, min_words
 #'   r3 = "The sample is too small to support the second conclusion, and the controls are missing")
 #' fs_compare_texts(reviews, min_words = 10)
 fs_compare_texts <- function(texts, ids = names(texts), threshold = 0.2, words = 5, min_words = 20) {
+  check_args()
   ids <- ids %||% seq_along(texts)
   if (length(ids) != length(texts)) stop("`ids` must have one value per text.", call. = FALSE)
   p <- similar_pairs(word_runs(texts, words, min_words), threshold)
@@ -76,6 +78,7 @@ word_runs <- function(texts, words, min_words) {
 #' fs_signal_shared_references(fs_simulate(seed = 1))
 fs_signal_shared_references <- function(corpus, threshold = 0.5, min_references = 10, min_cluster = 2,
                                         different_authors = TRUE) {
+  check_args()
   check_corpus(corpus)
   w <- corpus$works
   refs <- unique(corpus$references[!is.na(corpus$references$cited_id), c("work_id", "cited_id")])
@@ -116,6 +119,7 @@ fs_signal_shared_references <- function(corpus, threshold = 0.5, min_references 
 #' @examples
 #' fs_signal_ai_text(fs_simulate(seed = 1))
 fs_signal_ai_text <- function(corpus, phrases = fs_ai_phrases()) {
+  check_args()
   check_corpus(corpus)
   if (!is.data.frame(phrases) || !all(c("phrase", "meaning") %in% names(phrases))) {
     stop("`phrases` needs columns `phrase` and `meaning`.", call. = FALSE)
@@ -147,6 +151,7 @@ fs_ai_phrases <- function() extdata_csv("ai_phrases.csv")
 #' @examples
 #' fs_signal_open_data(fs_simulate(seed = 1))
 fs_signal_open_data <- function(corpus, datasets = fs_open_datasets(), min_cluster = 3) {
+  check_args()
   check_corpus(corpus)
   if (!is.character(datasets) || is.null(names(datasets))) {
     stop("`datasets` must be a named character vector.", call. = FALSE)
@@ -159,7 +164,7 @@ fs_signal_open_data <- function(corpus, datasets = fs_open_datasets(), min_clust
   text <- work_text(w, c("title", "abstract"))
   rows <- lapply(names(datasets), function(d) {
     i <- which(frame & grepl(datasets[[d]], text, ignore.case = TRUE, perl = TRUE))
-    if (length(i) >= min_cluster) data.frame(work = i, dataset = d, n = length(i), stringsAsFactors = FALSE)
+    if (length(i) >= max(min_cluster, 1)) data.frame(work = i, dataset = d, n = length(i), stringsAsFactors = FALSE)
   })
   rows <- do.call(rbind, rows)
   if (is.null(rows)) return(signal_frame("open_data", "1.0.0", character(), character()))
@@ -228,6 +233,7 @@ trust_patterns <- c(
 #' @examples
 #' fs_trust_markers("We recruited 40 patients. The authors declare no conflict of interest.")
 fs_trust_markers <- function(text) {
+  check_args()
   text <- gsub("\\s+", " ", utf8(text))
   blank <- is.na(text) | !nzchar(trimws(text))
   find <- function(p) ifelse(blank, NA, grepl(p, text, ignore.case = TRUE, perl = TRUE))
@@ -249,6 +255,7 @@ fs_trust_markers <- function(text) {
 #'   per work with a full text; `observed` is the number of missing markers.
 #' @export
 fs_signal_trust_markers <- function(corpus, required = c("funding", "conflicts", "data"), min_missing = 2) {
+  check_args()
   check_corpus(corpus)
   required <- match.arg(required, names(trust_patterns), several.ok = TRUE)
   need_columns(corpus, "works", "full_text", "fs_add_full_text()")

@@ -16,12 +16,13 @@
 #' @examples
 #' fs_signal_retractions(fs_simulate(seed = 1))
 fs_signal_retractions <- function(corpus, by = c("source_id", "publisher"), min_works = 20, conf = 0.95) {
+  check_args()
   check_corpus(corpus)
   by <- match.arg(by)
   w <- corpus$works[!is.na(corpus$works$is_retracted) & !is.na(corpus$works[[by]]) &
                       !is_notice(corpus$works$type), , drop = FALSE]
   p0 <- if (nrow(w)) mean(w$is_retracted) else NA_real_
-  units <- sort(unique(w[[by]]))
+  units <- sort(unique(w[[by]]), method = "radix")
   n <- vapply(units, function(u) sum(w[[by]] == u), 0)
   k <- vapply(units, function(u) sum(w$is_retracted[w[[by]] == u]), 0)
   ci <- wilson(k, n, conf)
@@ -66,6 +67,7 @@ fs_signal_retractions <- function(corpus, by = c("source_id", "publisher"), min_
 #' s <- fs_signal_citation_stacking(fs_simulate(seed = 1))
 #' s[s$flagged, ]
 fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3, min_sources = 8) {
+  check_args()
   check_corpus(corpus)
   src <- stats::setNames(corpus$works$source_id, corpus$works$work_id)
   refs <- corpus$references
@@ -77,7 +79,7 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3,
             "Special issues, editorial series and review journals concentrate citations.")
   if (!nrow(refs)) return(signal_frame("citation_stacking", "1.1.0", character(), character()))
   refs <- unique(refs[, c("work_id", "cited_id", "from", "to")])
-  units <- sort(unique(c(refs$from, refs$to)))
+  units <- sort(unique(c(refs$from, refs$to)), method = "radix")
   name <- corpus$works$source_name[match(units, corpus$works$source_id)]
   name <- stats::setNames(ifelse(is.na(name), units, name), units)
   count <- function(x) stats::setNames(tabulate(match(x, units), length(units)), units)
@@ -145,6 +147,7 @@ fs_signal_citation_stacking <- function(corpus, ratio = 3, min_flow = 10, z = 3,
 #' @examples
 #' fs_signal_title_templates(fs_simulate(seed = 1))
 fs_signal_title_templates <- function(corpus, threshold = 0.5, min_cluster = 3, min_chars = 25) {
+  check_args()
   check_corpus(corpus)
   alts <- c("Conference series and journals with standard title formats.",
             "Serial works by the same team (parts I, II, III) or translations.",
@@ -180,6 +183,7 @@ fs_signal_title_templates <- function(corpus, threshold = 0.5, min_cluster = 3, 
 #' @examples
 #' fs_signal_tortured_phrases(fs_simulate(seed = 1))
 fs_signal_tortured_phrases <- function(corpus, phrases = fs_tortured_phrases()) {
+  check_args()
   check_corpus(corpus)
   if (!is.data.frame(phrases) || !all(c("tortured", "expected") %in% names(phrases))) {
     stop("`phrases` needs columns `tortured` and `expected`.", call. = FALSE)
@@ -249,6 +253,7 @@ fs_tortured_phrases <- function() extdata_csv("tortured_phrases.csv")
 #' s <- fs_signal_productivity(fs_simulate(seed = 1), include_individuals = TRUE)
 #' s[s$flagged, ]
 fs_signal_productivity <- function(corpus, include_individuals = FALSE, min_works = 10, z = 4) {
+  check_args()
   check_corpus(corpus)
   check_individuals(include_individuals)
   au <- unique(corpus$authorships[!is.na(corpus$authorships$author_id), c("work_id", "author_id")])
@@ -306,6 +311,7 @@ fs_signal_productivity <- function(corpus, include_individuals = FALSE, min_work
 #' s
 #' attr(s, "skipped")
 fs_signals <- function(corpus, signals = NULL) {
+  check_args()
   check_corpus(corpus)
   available <- list(
     retractions = fs_signal_retractions, citation_stacking = fs_signal_citation_stacking,

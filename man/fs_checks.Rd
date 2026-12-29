@@ -6,6 +6,8 @@
 \alias{fs_check_pvalues}
 \alias{fs_check_digits}
 \alias{fs_check_duplicates}
+\alias{fs_check_sds}
+\alias{fs_check_percentages}
 \title{Checks of reported numbers}
 \usage{
 fs_check_means(mean, n, items = 1, ids = seq_along(mean))
@@ -15,12 +17,16 @@ fs_check_pvalues(text)
 fs_check_digits(x, digit = c("last", "first"), alpha = 0.001, id = "numbers")
 
 fs_check_duplicates(data, min_columns = 3)
+
+fs_check_sds(mean, sd, n, items = 1, ids = seq_along(mean))
+
+fs_check_percentages(percentage, n, ids = seq_along(percentage))
 }
 \arguments{
 \item{mean}{Reported means \strong{as text}, because \code{"3.50"} and \code{"3.5"} do not
 say the same.}
 
-\item{n}{Number of participants behind each mean.}
+\item{n}{Number of participants behind each result.}
 
 \item{items}{Number of whole-number items averaged per participant.}
 
@@ -40,6 +46,11 @@ say the same.}
 
 \item{min_columns}{Minimum number of columns with a value for a row to be
 compared.}
+
+\item{sd}{Standard deviations, as text.}
+
+\item{percentage}{Percentages, as text without the sign, for example
+\code{"37.5"}.}
 }
 \value{
 An \code{fs_signals} data frame.
@@ -54,6 +65,10 @@ table as the other signals, so that the results can go into a case.
 of \code{n} whole numbers can only take some values, and a reported mean
 outside them cannot be right. Only for whole-number data such as Likert
 items and counts.
+\item \code{fs_check_sds()} is the GRIMMER test (Anaya, 2016), the same idea for
+standard deviations: the squares of whole numbers also add up to a whole
+number.
+\item \code{fs_check_percentages()} flags percentages that no count out of \code{n} gives.
 \item \code{fs_check_pvalues()} finds results in APA style in a text, such as
 \verb{t(28) = 2.20, p = .036}, recomputes the p-value and flags those that do
 not match, allowing for rounding and for one-tailed tests.
@@ -63,7 +78,7 @@ whether first digits follow Benford's law.
 are another column plus or times a constant.
 }
 
-The packages scrutiny and statcheck go further into the first two.
+The packages scrutiny and statcheck go further into means and p-values.
 }
 \examples{
 fs_check_means(c("5.19", "5.18"), n = 28)
@@ -74,8 +89,17 @@ d <- data.frame(a = c(1.21, 3.52, 1.21, 4.03), b = c(7.7, 5.1, 7.7, 2.9), c = c(
 d$e <- d$a + 2
 s <- fs_check_duplicates(d)
 s[s$flagged, c("unit_id", "detail")]
+
+# No 18 whole numbers have this mean and this standard deviation.
+fs_check_sds("3.44", "2.47", n = 18)[, c("flagged", "detail")]
+# 20 people cannot give 37.5 \%.
+fs_check_percentages("37.5", n = 20)[, c("flagged", "detail")]
 }
 \references{
+Anaya, J. (2016). The GRIMMER test: a method for testing the
+validity of reported measures of variability. \emph{PeerJ Preprints}, 4,
+e2400v1. \doi{10.7287/peerj.preprints.2400v1}
+
 Brown, N. J. L. and Heathers, J. A. J. (2017). The GRIM test: a
 simple technique detects numerous anomalies in the reporting of results in
 psychology. \emph{Social Psychological and Personality Science}, 8(4), 363-369.

@@ -17,7 +17,7 @@ Authors and institutions,"Gift, bought or inflated authorship","fs_signal_produc
 Authors and institutions,Gaming of rankings,"fs_signal_institutions, fs_signal_affiliations",Institutions of the authors,Does not see payments or contracts
 Authors and institutions,False identities,"fs_check_identifiers, fs_signal_contacts","ORCID, ROR and other identifiers; e-mail addresses",A well-formed identifier may not exist or belong to someone else
 Data and images,Image manipulation,"fs_check_images, fs_check_regions","Image files, one per panel","Does not find splicing, retouching or generated images; copied regions only if the pixels are intact"
-Data and images,Data manipulation,"fs_check_means, fs_check_pvalues, fs_check_digits, fs_check_duplicates, fs_check_baseline",Reported results or the dataset,Careful fabrication passes all these checks
+Data and images,Data manipulation,"fs_check_means, fs_check_sds, fs_check_percentages, fs_check_pvalues, fs_check_digits, fs_check_duplicates, fs_check_baseline",Reported results or the dataset,Careful fabrication passes all these checks
 Data and images,Exploitation of open data,fs_signal_open_data,Titles and abstracts,Does not assess whether a finding is plausible
 Data and images,Irreproducible results,none,,Not covered: needs the data and code of each study
 Data and images,Data and code that are not where they should be,"fs_check_links, fs_extract_links",Addresses in the articles,Does not open the files

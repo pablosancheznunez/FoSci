@@ -7,7 +7,14 @@
 \usage{
 fs_signal_endogeny(corpus, min_works = 30, max_share = 0.1, conf = 0.95)
 
-fs_signal_boards(corpus, boards, min_works = 20, min_shared = 3, conf = 0.99)
+fs_signal_boards(
+  corpus,
+  boards,
+  min_works = 20,
+  max_board = 0.25,
+  min_shared = 3,
+  conf = 0.99
+)
 }
 \arguments{
 \item{corpus}{An \code{fs_corpus}.}
@@ -22,6 +29,9 @@ when the lower bound of the Wilson interval of its share is higher.}
 \item{boards}{A data frame with columns \code{source_id} and \code{author_id}: the
 members of each editorial board, with the identifiers of the corpus.}
 
+\item{max_board}{Highest acceptable share of works signed by board members.
+A journal is flagged when an exact test finds its share higher.}
+
 \item{min_shared}{Minimum number of members that two boards share.}
 }
 \value{
@@ -32,8 +42,9 @@ one per pair of journals with members in common.
 \code{fs_signal_endogeny()} measures how much of a journal comes from its most
 prolific author, a simple sign of favouritism that needs no other data
 (Scanff and others, 2021). \code{fs_signal_boards()} uses lists of editorial
-boards: it finds journals where board members sign an unusual share of the
-works, and pairs of journals whose boards share many members. No person is
+boards: it finds journals where board members sign clearly more than a
+quarter of the works, the most that the Directory of Open Access Journals
+(DOAJ) admits, and pairs of journals whose boards share many members. No person is
 named.
 }
 \examples{

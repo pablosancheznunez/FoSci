@@ -43,17 +43,21 @@ robust_z <- function(x) {
 
 # Connected components of an undirected graph given as an edge list.
 components <- function(nodes, from, to) {
-  parent <- stats::setNames(nodes, nodes)
+  # Works with positions in an order that is the same on every computer.
+  sorted <- sort(unique(nodes), method = "radix")
+  parent <- seq_along(sorted)
   find <- function(x) {
-    while (parent[[x]] != x) x <- parent[[x]]
+    while (parent[x] != x) x <- parent[x]
     x
   }
+  from <- match(from, sorted)
+  to <- match(to, sorted)
   for (i in seq_along(from)) {
     a <- find(from[i])
     b <- find(to[i])
-    if (a != b) parent[[max(a, b)]] <- min(a, b)
+    if (a != b) parent[max(a, b)] <- min(a, b)
   }
-  vapply(nodes, find, "", USE.NAMES = FALSE)
+  sorted[vapply(match(nodes, sorted), find, 0L)]
 }
 
 # One row per signal; the columns every signal function returns.
@@ -76,7 +80,7 @@ signal_frame <- function(signal, method_version, unit_type, unit_id, unit_label 
                     flagged = flagged, evidence_level = "signal", detail = detail,
                     alternatives = paste(alternatives, collapse = " | "), stringsAsFactors = FALSE)
   # Never ordered by score: by unit identifier only.
-  out <- out[order(out$unit_id), , drop = FALSE]
+  out <- out[order(out$unit_id, method = "radix"), , drop = FALSE]
   rownames(out) <- NULL
   structure(out, class = c("fs_signals", "data.frame"), computed = signal)
 }
@@ -88,6 +92,49 @@ utf8 <- function(x) {
   bad <- !is.na(x) & !validUTF8(x)
   x[bad] <- iconv(x[bad], "latin1", "UTF-8")
   x
+}
+
+# Checks the arguments of the function that calls it against their defaults: a
+# number, TRUE or FALSE, or one of several options. So every function explains
+# a wrong argument in the same words.
+check_args <- function() {
+  defaults <- formals(sys.function(-1))
+  env <- parent.frame()
+  shares <- c("conf", "alpha", "share", "max_share", "min_share", "threshold")
+  for (name in setdiff(names(defaults), "...")) {
+    if (identical(defaults[[name]], quote(expr = ))) {
+      if (eval(call("missing", as.name(name)), env)) stop("`", name, "` is missing.", call. = FALSE)
+      default <- NULL
+    } else {
+      # Only constants say what is expected, not defaults computed from others.
+      default <- defaults[[name]]
+      if (is.call(default) && !identical(default[[1]], quote(c))) default <- NULL
+      default <- if (is.name(default)) tryCatch(eval(default, baseenv()), error = function(e) NULL) else eval(default, baseenv())
+    }
+    value <- get(name, envir = env)
+    problem <- if (is.function(value)) "cannot be a function"
+      else if (name == "items") NULL
+      else if (is.numeric(default) && length(default) == 1L && !inherits(default, "Date")) {
+        if (!is.numeric(value) || length(value) != 1L || is.na(value) || value < 0) "must be one number, zero or more"
+        else if (is.infinite(value) && name %in% c("seed", "n_works", "block")) "must be finite"
+        else if (name %in% shares && value > 1) "must be a number between 0 and 1"
+      } else if (is.logical(default) && length(default) == 1L && !is.na(default)) {
+        if (!isTRUE(value) && !identical(value, FALSE)) "must be TRUE or FALSE"
+      } else if (is.character(default) && length(default) > 1L) {
+        if (!is.character(value) || !length(value) || anyNA(value) || !all(value %in% default)) {
+          paste0("must be one of: ", paste0("\"", default, "\"", collapse = ", "))
+        }
+      } else if (is.character(default) && length(default) == 1L && !is.na(default)) {
+        if (!is_string(value)) "must be a string"
+      }
+    if (!is.null(problem)) stop("`", name, "` ", problem, ".", call. = FALSE)
+  }
+}
+
+is_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+
+check_signals <- function(signals) {
+  if (!inherits(signals, "fs_signals")) stop("`signals` must be an fs_signals data frame.", call. = FALSE)
 }
 
 # Stops unless `x` is one number between 0 and 1.
@@ -177,7 +224,7 @@ phrase_hits <- function(text, phrases) {
   })
   out <- do.call(rbind, out)
   if (is.null(out)) return(data.frame(text = integer(), phrase = integer()))
-  out[order(out$text, out$phrase), , drop = FALSE]
+  out[order(out$text, out$phrase, method = "radix"), , drop = FALSE]
 }
 
 # Records that are notices about other works, not works.

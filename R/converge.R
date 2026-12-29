@@ -23,6 +23,7 @@ signal_families <- c(title_templates = "text", text_overlap = "text", tortured_p
 #' p <- fs_converge(fs_signals(fs_simulate(seed = 1)))
 #' p[p$evidence_level == "pattern", c("work_id", "signals")]
 fs_converge <- function(signals) {
+  check_args()
   if (!all(c("signal", "unit_type", "unit_id", "flagged") %in% names(signals))) {
     stop("`signals` must be an fs_signals data frame.", call. = FALSE)
   }
@@ -35,7 +36,7 @@ fs_converge <- function(signals) {
   n_kinds <- vapply(by_work, function(d) length(unique(d$kind)), 0L, USE.NAMES = FALSE)
   data.frame(
     work_id = as.character(names(by_work)), title = text(function(d) as.character(d$unit_label[1])),
-    signals = text(function(d) paste(sort(unique(d$signal)), collapse = ", ")),
+    signals = text(function(d) paste(sort(unique(d$signal), method = "radix"), collapse = ", ")),
     n_signals = vapply(by_work, function(d) length(unique(d$signal)), 0L, USE.NAMES = FALSE),
     n_kinds = n_kinds, evidence_level = ifelse(n_kinds >= 2, "pattern", "signal"),
     alternatives = text(function(d) paste(unique(unlist(strsplit(d$alternatives, " | ", fixed = TRUE))), collapse = " | ")),
@@ -65,6 +66,7 @@ fs_converge <- function(signals) {
 #' net$edges
 fs_network <- function(corpus, type = c("citations", "institutions", "coauthors"), min_weight = 1,
                        max_members = 50, include_individuals = FALSE) {
+  check_args()
   check_corpus(corpus)
   type <- match.arg(type)
   if (type == "coauthors") check_individuals(include_individuals)
@@ -83,7 +85,7 @@ fs_network <- function(corpus, type = c("citations", "institutions", "coauthors"
     members <- members[!duplicated(members[c("work", "id")]), , drop = FALSE]
     teams <- split(members$id[!is.na(members$id)], members$work[!is.na(members$id)])
     teams <- teams[lengths(teams) > 1 & lengths(teams) <= max_members]
-    links <- do.call(rbind, lapply(unname(teams), function(m) t(utils::combn(sort(m), 2))))
+    links <- do.call(rbind, lapply(unname(teams), function(m) t(utils::combn(sort(m, method = "radix"), 2))))
     links <- if (is.null(links)) data.frame(from = character(), to = character()) else
       data.frame(from = links[, 1], to = links[, 2], stringsAsFactors = FALSE)
   }
@@ -91,9 +93,9 @@ fs_network <- function(corpus, type = c("citations", "institutions", "coauthors"
   edges <- if (nrow(links)) stats::aggregate(list(weight = rep(1L, nrow(links))), links, sum) else
     data.frame(from = character(), to = character(), weight = integer())
   edges <- edges[edges$weight >= min_weight, , drop = FALSE]
-  edges <- edges[order(edges$from, edges$to), , drop = FALSE]
+  edges <- edges[order(edges$from, edges$to, method = "radix"), , drop = FALSE]
   rownames(edges) <- NULL
-  id <- sort(unique(members$id))
+  id <- sort(unique(members$id), method = "radix")
   group <- components(id, edges$from, edges$to)
   nodes <- data.frame(id = id, label = members$label[match(id, members$id)],
                       works = tabulate(match(members$id, id), length(id)),
@@ -127,10 +129,12 @@ fs_network <- function(corpus, type = c("citations", "institutions", "coauthors"
 #'                 date = c("2024-06-01", "2023-02-01"))
 #' fs_trace_mentions(x, m, fs_signals(x), fs_link_retractions(x, rw))
 fs_trace_mentions <- function(corpus, mentions, signals = NULL, retractions = NULL) {
+  check_args()
   check_corpus(corpus)
   if (!is.data.frame(mentions) || !any(c("work_id", "doi") %in% names(mentions))) {
     stop("`mentions` needs a column `work_id` or `doi`.", call. = FALSE)
   }
+  if (!is.null(retractions)) need_table(retractions, c("work_id", "nature", "reasons"), "retractions")
   w <- corpus$works
   n <- nrow(mentions)
   i <- if ("work_id" %in% names(mentions)) match(id_text(mentions$work_id), w$work_id) else rep(NA_integer_, n)
@@ -152,7 +156,7 @@ fs_trace_mentions <- function(corpus, mentions, signals = NULL, retractions = NU
   out$notice <- out$notice_reasons <- rep(NA_character_, n)
   out$after_notice <- rep(NA, n)
   if (!is.null(retractions)) {
-    r <- retractions[order(retractions$work_id, retractions$nature != "Retraction"), , drop = FALSE]
+    r <- retractions[order(retractions$work_id, retractions$nature != "Retraction", method = "radix"), , drop = FALSE]
     j <- match(out$work_id, r$work_id)
     out$notice <- r$nature[j]
     out$notice_reasons <- r$reasons[j]

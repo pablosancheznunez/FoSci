@@ -10,7 +10,8 @@
 #'    [fs_signal_productivity()] and [fs_signal_author_citations()] concern
 #'    individuals and only run when asked explicitly.
 #' 3. Check the numbers, images and references of single articles:
-#'    [fs_checks], [fs_check_images()], [fs_check_references()].
+#'    [fs_check_article()], [fs_checks], [fs_check_images()],
+#'    [fs_check_references()].
 #' 4. Look beyond articles: [fs_signal_trials()], [fs_signal_awards()],
 #'    [fs_signal_institutions()], [fs_signal_boards()], [fs_signal_reviews()],
 #'    [fs_signal_attention()], [fs_check_identifiers()].

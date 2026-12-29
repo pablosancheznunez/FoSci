@@ -2,7 +2,9 @@
 title: "Real data: what works and what does not"
 ---
 
-Simulated corpora show that the code does what it says. These are the results with real records, all gathered on 28 December 2026. The thresholds of the signals in the table of retracted articles were not adjusted to improve it. Two rules did change after seeing real records, and both now flag less: words need an exact test besides the ratio, because in the corpus of three journals the ratio alone flagged 113 ordinary words, and trials without results are no longer flagged. The word samples below were drawn after that change.
+Simulated corpora show that the code does what it says. These are the results with real records, gathered on 28 and 29 December 2026.
+
+Some rules changed after seeing real records, and the changes are listed at the end. Where a rule changed, the result given here comes from records that had not been used to change it, unless the text says otherwise. The thresholds of the signals in the table of retracted articles were not adjusted to improve it.
 
 ## Changes in a whole literature: it works
 
@@ -39,6 +41,56 @@ Titles, abstracts and reference lists reveal almost none of the works that were 
 ## Institutions: read the explanations first
 
 In the 5,000 random works, `fs_signal_institutions()` flags six institutions for joint affiliations, among them the CNRS and the Chinese Academy of Sciences. The explanation is innocent: their researchers work in laboratories shared with universities. This is why every signal comes with its alternatives.
+
+## Peer review reports: it works after leaving out the form
+
+F1000Research publishes its review reports. In 868 reports of 2017 and 2024 on 238 articles, `fs_signal_reviews()` flags four (0.5 %). Two are by one reviewer who used the same remarks for two articles; the other two are short approvals in which only the text of the form is left.
+
+To see whether it finds copied reports, we pasted one paragraph of generic remarks into 3 and into 20 reports. It found all of them.
+
+## Baseline tables: few false alarms
+
+In 382 trials of ClinicalTrials.gov with at least five variables, `fs_check_baseline()` flags three (0.8 %), and each has an ordinary explanation: a very large trial, one that assigned whole schools, and a crossover trial, in which both groups are the same people. In four more, the groups are too different unless the standard errors were entered as standard deviations, and the function says so without flagging them.
+
+We know of no fabricated trial among them, so this measures false alarms, not how many frauds it finds.
+
+## Grant numbers: it finds large centres
+
+`fs_signal_awards()` looks for grants acknowledged by teams that have nothing in common.
+
+| Works | Grants | Flagged |
+| --- | ---: | ---: |
+| 4,486 of three multidisciplinary journals (Crossref) | 10,309 | 2 |
+| 3,000 of *PLOS ONE* (OpenAlex; also used to change the rule) | 8,837 | 7 |
+| 1,441 of a journal with 18 % of its works retracted (OpenAlex) | 6,128 | 0 |
+
+All those flagged that we could identify pay for large facilities or centres, such as the national laboratories of the United States, and none of the *PLOS ONE* works that name them has been retracted. Take this signal as a list of numbers to look up.
+
+## Attention: a single case
+
+Of 17 works with at least 20 mentions on Bluesky, `fs_signal_attention()` flags one: a deposit with 61 mentions, all of them from three accounts and on the same day. That is what the signal describes, but 17 works are too few to say how often it is wrong.
+
+## The text of one article: read the numbers
+
+We ran `fs_check_article()` on the full text of 60 open articles of three journals. It found no chatbot phrases, no tortured phrases and no impossible identifiers. Of 360 statistical results that it could recompute, 19 did not match their p-value, in six articles. Some are values rounded down. In one article seven p-values are half of the recomputed ones, which has an innocent explanation if the authors tested in one direction only.
+
+## Editorial boards: the size of the board matters
+
+We joined the editorial boards of the Open Editors dataset with the works that Crossref lists for 2024 and 2025: 20 ordinary journals and 3,249 works. In two journals, board members sign clearly more than a quarter of the works (46 % and 39 %), and `fs_signal_boards()` flags both. Their boards have 171 and 175 people, so this may say more about the size of the board than about favouritism. No pair of journals shares three or more members.
+
+Names were compared without identifiers, so namesakes count as the same person. These same journals were used to change the rule.
+
+## What changed after seeing real records
+
+* **Words:** an exact test besides the ratio, because the ratio alone flagged 113 ordinary words in three journals.
+* **Trials:** missing results are reported but not flagged.
+* **Review reports:** the text of the form is left out. Before, 63 % of the reports were flagged.
+* **Baseline tables:** the variables of a table are taken as somewhat correlated, and tables that may give standard errors are not flagged. Before, 6 % were flagged.
+* **Grant numbers:** pieces of numbers and names of programmes, such as "H2020", are not judged. Before, 21 grants of *PLOS ONE* were flagged.
+
+* **Editorial boards:** the limit is now the 25 % of the [DOAJ guide](https://doaj.org/apply/guide/). Before, a journal was compared with the others, and three of the 20 were flagged.
+
+On these records, every change flags less.
 
 ## What follows
 

@@ -32,8 +32,9 @@
 #' x <- fs_simulate(seed = 1)
 #' attr(x, "truth")
 fs_simulate <- function(seed = 1, n_works = 400) {
-  if (!is.numeric(n_works) || length(n_works) != 1L || is.na(n_works) || n_works < 200) {
-    stop("`n_works` must be at least 200, so that the planted cases stand out.", call. = FALSE)
+  check_args()
+  if (!is.numeric(n_works) || length(n_works) != 1L || is.na(n_works) || n_works < 200 || n_works > 8000) {
+    stop("`n_works` must be from 200, so that the planted cases stand out, to 8000.", call. = FALSE)
   }
   if (!is.numeric(seed) || length(seed) != 1L || is.na(seed)) stop("`seed` must be a number.", call. = FALSE)
   old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
@@ -251,6 +252,8 @@ plant_more <- function(works, authorships, references, words, authors) {
 #' s <- fs_signals(x)
 #' fs_validate(s, attr(x, "truth"))
 fs_validate <- function(signals, truth) {
+  check_args()
+  need_table(signals, c("signal", "unit_type", "unit_id", "flagged"), "signals")
   if (!all(c("signal", "unit_type", "unit_id") %in% names(truth))) {
     stop("`truth` needs columns `signal`, `unit_type` and `unit_id`.", call. = FALSE)
   }

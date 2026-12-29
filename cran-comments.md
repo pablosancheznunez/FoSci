@@ -21,8 +21,9 @@ name of the field: Cabanac, Labbe, Magazinov, Heathers, Scientometrics.
 ## Notes
 
 * Only `fs_collect_openalex()`, `fs_collect_trials()`, `fs_add_review_dates()`,
-  `fs_add_full_text()`, `fs_check_references()` and `fs_check_links()` use the
-  internet, and only when the user calls them. Their examples are in
+  `fs_add_full_text()`, `fs_check_references()`, `fs_check_links()` and
+  `fs_check_article(online = TRUE)` use the internet, and only when the user
+  calls them. Their examples are in
   `\donttest{}`, check for a connection and do not fail without one. Tests never use the network.
 * `fs_simulate()` takes the seed as an argument and restores the user's random
   number state on exit.

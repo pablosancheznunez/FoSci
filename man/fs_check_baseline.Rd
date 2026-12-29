@@ -12,6 +12,7 @@ fs_check_baseline(
   sd2,
   n2,
   alpha = 0.001,
+  correlation = 0.1,
   min_variables = 5,
   id = "trial"
 )
@@ -20,6 +21,9 @@ fs_check_baseline(
 \item{m1, sd1, n1, m2, sd2, n2}{Mean, standard deviation and size of each group.}
 
 \item{alpha}{Two-sided significance level of the combined test.}
+
+\item{correlation}{Average correlation assumed between variables; 0 is the
+original method.}
 
 \item{min_variables}{With fewer variables the table is not judged.}
 
@@ -38,7 +42,13 @@ unlikely to come from the randomisation described (Carlisle, 2017).
 }
 \details{
 Give one row per continuous variable. The p-values of the rows are combined
-with Stouffer's method, which assumes that the variables are independent.
+with Stouffer's method. Baseline variables are usually related (weight and
+body mass index, for example), so the method allows for some correlation
+between them. Variables with a standard deviation of zero are left out.
+
+Tables that look too different often give standard errors as if they were
+standard deviations. When that reading would make the table ordinary, it is
+not flagged (\code{flagged} is \code{NA}) and \code{detail} says so.
 }
 \examples{
 # Six variables with nearly identical groups of 50.

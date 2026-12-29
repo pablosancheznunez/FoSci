@@ -48,6 +48,8 @@ corpus_columns <- list(
 #' x
 #' str(unclass(x), max.level = 1)
 fs_corpus <- function(works, authorships = NULL, references = NULL, provenance = list()) {
+  check_args()
+  if (!is.list(provenance)) stop("`provenance` must be a list.", call. = FALSE)
   authorships <- authorships %||% empty_table(corpus_columns$authorships)
   references <- references %||% empty_table(corpus_columns$references)
   tables <- list(works = works, authorships = authorships, references = references)
@@ -134,6 +136,8 @@ abstract_text <- function(inv) {
 #' path <- system.file("extdata", "openalex_example.json", package = "FoSci")
 #' fs_normalise_openalex(jsonlite::fromJSON(path, simplifyVector = FALSE))
 fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) {
+  check_args()
+  if (!is.list(json)) stop("`json` must be a list: read it with jsonlite::fromJSON(simplifyVector = FALSE).", call. = FALSE)
   pages <- if (!is.null(json$results)) list(json) else json
   if (!is.list(pages) || !length(pages) || !all(vapply(pages, function(p) is.list(p) && "results" %in% names(p), NA))) {
     stop("`json` is not a response of the OpenAlex /works endpoint: it has no `results`.", call. = FALSE)
@@ -205,6 +209,7 @@ fs_normalise_openalex <- function(json, provenance = list(source = "openalex")) 
 #' }
 #' }
 fs_collect_openalex <- function(filter, max_works = 1000, seed = 1) {
+  check_args()
   if (!is.character(filter) || length(filter) != 1L || !nzchar(filter)) {
     stop("`filter` must be a single OpenAlex filter string.", call. = FALSE)
   }
@@ -271,7 +276,12 @@ get_text <- function(url) {
   out
 }
 
-get_json <- function(url) jsonlite::fromJSON(get_text(url), simplifyVector = FALSE)
+get_json <- function(url) {
+  text <- get_text(url)
+  out <- tryCatch(jsonlite::fromJSON(text, simplifyVector = FALSE), error = function(e) NULL)
+  if (!is.list(out)) stop("Unexpected answer from ", sub("[?].*$", "", url), "; try again later.", call. = FALSE)
+  out
+}
 
 #' Read and link the Retraction Watch database
 #'
@@ -296,6 +306,8 @@ get_json <- function(url) jsonlite::fromJSON(get_text(url), simplifyVector = FAL
 #' rw
 #' fs_link_retractions(fs_simulate(seed = 1), rw)
 fs_read_retraction_watch <- function(path) {
+  check_args()
+  if (!is_string(path) || !file.exists(path)) stop("File not found: ", paste(path, collapse = " "), call. = FALSE)
   raw <- utils::read.csv(path, stringsAsFactors = FALSE, encoding = "UTF-8", check.names = FALSE)
   key <- tolower(gsub("[^A-Za-z]", "", names(raw)))
   col <- function(k) {
@@ -316,6 +328,7 @@ fs_read_retraction_watch <- function(path) {
 #'   notice: `work_id`, `doi`, the notice columns and `evidence_level`.
 #' @export
 fs_link_retractions <- function(corpus, rw) {
+  check_args()
   if (!inherits(corpus, "fs_corpus")) stop("`corpus` must be an fs_corpus.", call. = FALSE)
   need_table(rw, c("original_doi", "nature", "retraction_date", "retraction_doi", "reasons", "journal"), "rw")
   works <- corpus$works[!is.na(corpus$works$doi), c("work_id", "doi")]
@@ -323,7 +336,7 @@ fs_link_retractions <- function(corpus, rw) {
   rw <- rw[!is.na(rw$original_doi), , drop = FALSE]
   out <- merge(works, rw, by.x = "doi", by.y = "original_doi")
   out$evidence_level <- ifelse(out$nature == "Retraction" & !is.na(out$reasons) & nzchar(out$reasons), "established", "documentary")
-  out <- out[order(out$work_id), c("work_id", "doi", "nature", "retraction_date", "retraction_doi",
+  out <- out[order(out$work_id, method = "radix"), c("work_id", "doi", "nature", "retraction_date", "retraction_doi",
                                    "reasons", "journal", "evidence_level")]
   rownames(out) <- NULL
   out

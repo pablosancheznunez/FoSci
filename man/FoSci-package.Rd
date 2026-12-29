@@ -18,7 +18,8 @@ known outcomes.
 \code{\link[=fs_signal_productivity]{fs_signal_productivity()}} and \code{\link[=fs_signal_author_citations]{fs_signal_author_citations()}} concern
 individuals and only run when asked explicitly.
 \item Check the numbers, images and references of single articles:
-\link{fs_checks}, \code{\link[=fs_check_images]{fs_check_images()}}, \code{\link[=fs_check_references]{fs_check_references()}}.
+\code{\link[=fs_check_article]{fs_check_article()}}, \link{fs_checks}, \code{\link[=fs_check_images]{fs_check_images()}},
+\code{\link[=fs_check_references]{fs_check_references()}}.
 \item Look beyond articles: \code{\link[=fs_signal_trials]{fs_signal_trials()}}, \code{\link[=fs_signal_awards]{fs_signal_awards()}},
 \code{\link[=fs_signal_institutions]{fs_signal_institutions()}}, \code{\link[=fs_signal_boards]{fs_signal_boards()}}, \code{\link[=fs_signal_reviews]{fs_signal_reviews()}},
 \code{\link[=fs_signal_attention]{fs_signal_attention()}}, \code{\link[=fs_check_identifiers]{fs_check_identifiers()}}.

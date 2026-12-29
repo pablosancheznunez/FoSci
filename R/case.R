@@ -19,7 +19,10 @@ accusatory_terms <- c("fraud", "fraudulent", "misconduct", "fabricat\\w*", "fals
 #' fs_check_wording("Twelve titles share one template.", "pattern")
 #' fs_check_wording("These papers were fabricated by a paper mill.", "signal")
 fs_check_wording <- function(text, evidence_level) {
-  evidence_level <- match.arg(evidence_level, evidence_levels)
+  check_args()
+  if (!is_string(evidence_level) || !evidence_level %in% evidence_levels) {
+    stop("`evidence_level` must be one of: ", paste(evidence_levels, collapse = ", "), ".", call. = FALSE)
+  }
   if (evidence_level %in% c("documentary", "established")) return(character())
   text <- paste(text, collapse = " ")
   hits <- vapply(accusatory_terms, function(p) grepl(paste0("\\b", p, "\\b"), text, ignore.case = TRUE, perl = TRUE), TRUE)
@@ -56,6 +59,7 @@ fs_check_wording <- function(text, evidence_level) {
 #'                     "documentary", source = "https://doi.org/10.9999/notice.1")
 #' case
 fs_case <- function(title, question) {
+  check_args()
   if (!is.character(title) || length(title) != 1L || !nzchar(title)) stop("`title` must be a string.", call. = FALSE)
   if (!is.character(question) || length(question) != 1L || !nzchar(question)) stop("`question` must be a string.", call. = FALSE)
   problems <- fs_check_wording(question, "signal")
@@ -84,6 +88,7 @@ fs_case <- function(title, question) {
 #' @export
 fs_case_add <- function(case, unit_id, claim, evidence_level, source = NA_character_,
                         alternatives = NA_character_, unit_type = "work") {
+  check_args()
   if (!inherits(case, "fs_case")) stop("`case` must come from fs_case().", call. = FALSE)
   if (!is.character(evidence_level) || length(evidence_level) != 1L || !evidence_level %in% evidence_levels) {
     stop("`evidence_level` must be one of: ", paste(evidence_levels, collapse = ", "), ".", call. = FALSE)
@@ -100,6 +105,9 @@ fs_case_add <- function(case, unit_id, claim, evidence_level, source = NA_charac
            "). Describe what was observed.", call. = FALSE)
     }
   }
+  unit_id <- as.character(unit_id)
+  if (!is_string(unit_id)) stop("`unit_id` must be one identifier.", call. = FALSE)
+  if (!is_string(claim)) stop("`claim` must be a string.", call. = FALSE)
   case_append(case, unit_type, unit_id, claim, evidence_level, paste(source, collapse = "; "),
               paste(alternatives, collapse = " | "))
 }
@@ -123,7 +131,9 @@ signal_claim <- function(s) {
 #' @param signals An `fs_signals` data frame; only flagged rows are added.
 #' @export
 fs_case_add_signals <- function(case, signals) {
+  check_args()
   if (!inherits(case, "fs_case")) stop("`case` must come from fs_case().", call. = FALSE)
+  check_signals(signals)
   f <- signals[signals$flagged %in% TRUE, , drop = FALSE]
   if (!nrow(f)) return(case)
   # Computed claims quote the text they found, which may contain words that
@@ -162,6 +172,7 @@ print.fs_case <- function(x, ...) {
 #' x <- fs_simulate(seed = 1)
 #' fs_report(fs_signals(x), tempfile(fileext = ".html"), corpus = x)
 fs_report <- function(x, path, corpus = NULL, title = NULL) {
+  check_args()
   if (inherits(x, "fs_case")) {
     items <- x$items
     title <- title %||% x$title
@@ -177,6 +188,10 @@ fs_report <- function(x, path, corpus = NULL, title = NULL) {
   } else {
     stop("`x` must be an fs_case or fs_signals.", call. = FALSE)
   }
+  if (!is_string(path)) stop("`path` must be the name of the file to write.", call. = FALSE)
+  if (!dir.exists(dirname(path))) stop("Folder not found: ", dirname(path), call. = FALSE)
+  if (!is_string(title)) stop("`title` must be a string.", call. = FALSE)
+  if (!is.null(corpus)) check_corpus(corpus)
   prov <- if (!is.null(corpus)) corpus$provenance else list()
   rows <- if (nrow(items)) paste0(
     "<tr><td>", html_escape(items$unit_type), "</td><td>", html_escape(items$unit_id), "</td><td>",

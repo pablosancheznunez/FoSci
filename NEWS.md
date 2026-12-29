@@ -1,3 +1,34 @@
+# FoSci 0.4.0
+
+New:
+
+* `fs_check_article()` runs on the text of one article all the checks that a
+  text allows.
+* `fs_check_sds()` finds impossible standard deviations (GRIMMER) and
+  `fs_check_percentages()` impossible percentages.
+
+Corrected after trying the signals on real records:
+
+* `fs_signal_reviews()` leaves out the questions and declarations of review
+  forms, which made 63 % of real reports look copied. Argument `form` adds
+  other fixed texts.
+* `fs_check_baseline()` allows for correlated variables, leaves out variables
+  without variation and no longer flags tables that are ordinary if the
+  deviations are standard errors.
+* `fs_signal_boards()` flags journals whose board signs more than a quarter of
+  the works, the limit of DOAJ, and not those above the other journals.
+* `fs_signal_awards()` does not judge pieces of numbers or names of programmes,
+  such as "H2020", and is four times faster.
+
+Robustness:
+
+* Results come in the same order on every computer, whatever its language.
+* All functions check their arguments and explain what is wrong with them.
+* When a web service fails, `fs_check_references()` leaves the reference without
+  a verdict (before, a damaged answer counted as a reference that does not
+  exist), and `fs_add_full_text()` keeps the texts it already has.
+* `fs_simulate()` refuses more than 8,000 works; before, identifiers clashed.
+
 # FoSci 0.3.0
 
 Beyond articles:

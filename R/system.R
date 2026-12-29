@@ -14,6 +14,7 @@
 #' if (curl::has_internet()) try(fs_collect_trials("NCT04280705"))
 #' }
 fs_collect_trials <- function(ids) {
+  check_args()
   ids <- unique(toupper(trimws(as.character(ids))))
   bad <- ids[!grepl("^NCT[0-9]{8}$", ids)]
   if (!length(ids) || length(bad)) {
@@ -89,8 +90,11 @@ late_date <- function(x) {
 #' s <- fs_signal_trials(trials, reported, today = as.Date("2026-01-01"))
 #' s[, c("unit_id", "flagged", "detail")]
 fs_signal_trials <- function(trials, reported = NULL, grace_days = 30, results_days = 365, today = Sys.Date()) {
+  check_args()
   need_table(trials, c("trial_id", "registered", "start", "completion", "results"), "trials")
   if (!is.null(reported)) need_table(reported, c("trial_id", "outcome"), "reported")
+  if (length(today) != 1L || is.na(as_date(today))) stop("`today` must be a date.", call. = FALSE)
+  today <- as_date(today)
   id <- as.character(trials$trial_id)
   if (anyNA(id) || anyDuplicated(id)) stop("`trials$trial_id` must be unique and complete.", call. = FALSE)
   late <- as.numeric(late_date(trials$registered) - late_date(trials$start))
@@ -151,6 +155,12 @@ need_table <- function(x, columns, name) {
 #' @inheritParams fs_signal_retractions
 #' @param awards A data frame with columns `work_id` and `award_id` and,
 #'   optionally, `funder` and `start` (date or year in which the grant began).
+#' @details
+#' Databases often hold pieces of numbers and names of programmes, such as
+#' `"H2020"` or `"2019/"`. An identifier with fewer than four digits, or that is
+#' part of two or more longer ones of the same funder, is not judged (`flagged`
+#' is `NA`).
+#'
 #' @param min_works Minimum number of works that acknowledge a grant.
 #' @param min_groups Minimum number of groups of authors with no member in
 #'   common.
@@ -160,9 +170,11 @@ need_table <- function(x, columns, name) {
 #' @export
 #' @examples
 #' x <- fs_simulate(seed = 1)
-#' awards <- data.frame(work_id = x$works$work_id[1:8], award_id = rep(c("G-1", "G-2"), c(6, 2)))
+#' awards <- data.frame(work_id = x$works$work_id[1:8],
+#'                      award_id = rep(c("AB-10001", "AB-10002"), c(6, 2)))
 #' fs_signal_awards(x, awards)[, c("unit_id", "flagged", "detail")]
 fs_signal_awards <- function(corpus, awards, min_works = 5, min_groups = 4) {
+  check_args()
   check_corpus(corpus)
   need_table(awards, c("work_id", "award_id"), "awards")
   awards$work_id <- id_text(awards$work_id)
@@ -175,17 +187,22 @@ fs_signal_awards <- function(corpus, awards, min_works = 5, min_groups = 4) {
   key <- trimws(paste(funder, awards$award_id))
   by_award <- lapply(split(awards$work_id, key), unique)
   au <- corpus$authorships[!is.na(corpus$authorships$author_id), c("work_id", "author_id"), drop = FALSE]
+  authors <- split(au$author_id, au$work_id)
   groups <- vapply(by_award, function(w) {
-    a <- au[au$work_id %in% w, , drop = FALSE]
-    if (!nrow(a)) return(NA_integer_)
+    a <- authors[intersect(w, names(authors))]
+    if (length(a) < 2) return(if (length(a)) 1L else NA_integer_)
+    a <- data.frame(work_id = rep(names(a), lengths(a)), author_id = unlist(a), stringsAsFactors = FALSE)
     nodes <- unique(c(paste("w", a$work_id), paste("a", a$author_id)))
     length(unique(components(nodes, paste("w", a$work_id), paste("a", a$author_id))))
   }, 0L)
   n <- lengths(by_award)
+  first <- match(names(by_award), key)
+  piece <- incomplete_award(awards$award_id[first], funder[first], n >= min_works)
   grants <- signal_frame(
-    "awards", "1.0.0", "award", names(by_award), observed = unname(groups), statistic = unname(groups), n = unname(n),
-    flagged = unname(n >= min_works & groups >= min_groups),
-    detail = sprintf("acknowledged by %d works of %s unrelated group(s) of authors", n, ifelse(is.na(groups), "?", groups)),
+    "awards", "1.1.0", "award", names(by_award), observed = unname(groups), statistic = unname(groups), n = unname(n),
+    flagged = ifelse(piece, NA, unname(n >= min_works & groups >= min_groups)),
+    detail = paste0(sprintf("acknowledged by %d works of %s unrelated group(s) of authors", n, ifelse(is.na(groups), "?", groups)),
+                    ifelse(piece, "; it looks like part of a number or the name of a programme", "")),
     alternatives = alts)
   if (is.null(awards$start)) return(grants)
   start <- suppressWarnings(as.integer(substr(as.character(awards$start), 1, 4)))
@@ -193,10 +210,21 @@ fs_signal_awards <- function(corpus, awards, min_works = 5, min_groups = 4) {
   early <- which(corpus$works$year[i] < start)
   early <- early[!duplicated(awards$work_id[early])]
   bind_signals(grants, signal_frame(
-    "awards", "1.0.0", "work", awards$work_id[early], corpus$works$title[i[early]],
+    "awards", "1.1.0", "work", awards$work_id[early], corpus$works$title[i[early]],
     observed = corpus$works$year[i[early]], expected = start[early], n = 1L, flagged = TRUE,
     detail = sprintf("published in %d, before grant %s began in %d", corpus$works$year[i[early]],
                      awards$award_id[early], start[early]), alternatives = alts))
+}
+
+# Is it a piece of a number, or the name of a programme?
+incomplete_award <- function(id, funder, judge) {
+  few <- nchar(gsub("[^0-9]", "", id)) < 4
+  inside <- rep(FALSE, length(id))
+  for (i in split(seq_along(id), funder)) {
+    ask <- i[judge[i] & !few[i]]
+    inside[ask] <- vapply(id[ask], function(x) sum(grepl(x, id[i], fixed = TRUE)) > 2, NA)
+  }
+  few | inside
 }
 
 #' Institutions
@@ -222,6 +250,7 @@ fs_signal_awards <- function(corpus, awards, min_works = 5, min_groups = 4) {
 #' s <- fs_signal_institutions(fs_simulate(seed = 1))
 #' head(s[, c("unit_id", "observed", "expected", "flagged")])
 fs_signal_institutions <- function(corpus, min_works = 20, conf = 0.999, ratio = 3) {
+  check_args()
   check_corpus(corpus)
   empty <- signal_frame("institutions", "1.0.0", character(), character())
   a <- corpus$authorships
@@ -264,7 +293,7 @@ fs_signal_institutions <- function(corpus, min_works = 20, conf = 0.999, ratio =
   out <- bind_signals(share("retractions", pair$institution_id, w$is_retracted, "works retracted"),
                share("joint affiliations", person$institution_id, key %in% key[duplicated(key)], "signatures shared with another institution"),
                growth)
-  sorted <- out[order(out$unit_id), , drop = FALSE]
+  sorted <- out[order(out$unit_id, method = "radix"), , drop = FALSE]
   rownames(sorted) <- NULL
   attr(sorted, "computed") <- attr(out, "computed")
   sorted
@@ -275,8 +304,9 @@ fs_signal_institutions <- function(corpus, min_works = 20, conf = 0.999, ratio =
 #' `fs_signal_endogeny()` measures how much of a journal comes from its most
 #' prolific author, a simple sign of favouritism that needs no other data
 #' (Scanff and others, 2021). `fs_signal_boards()` uses lists of editorial
-#' boards: it finds journals where board members sign an unusual share of the
-#' works, and pairs of journals whose boards share many members. No person is
+#' boards: it finds journals where board members sign clearly more than a
+#' quarter of the works, the most that the Directory of Open Access Journals
+#' (DOAJ) admits, and pairs of journals whose boards share many members. No person is
 #' named.
 #'
 #' @inheritParams fs_signal_retractions
@@ -294,6 +324,7 @@ fs_signal_institutions <- function(corpus, min_works = 20, conf = 0.999, ratio =
 #' s <- fs_signal_endogeny(x)
 #' s[s$flagged, c("unit_id", "detail")]
 fs_signal_endogeny <- function(corpus, min_works = 30, max_share = 0.1, conf = 0.95) {
+  check_args()
   check_corpus(corpus)
   check_share(max_share, "max_share")
   w <- corpus$works[!is.na(corpus$works$source_id) & !is_notice(corpus$works$type), , drop = FALSE]
@@ -316,40 +347,46 @@ fs_signal_endogeny <- function(corpus, min_works = 30, max_share = 0.1, conf = 0
 #' @rdname fs_signal_endogeny
 #' @param boards A data frame with columns `source_id` and `author_id`: the
 #'   members of each editorial board, with the identifiers of the corpus.
+#' @param max_board Highest acceptable share of works signed by board members.
+#'   A journal is flagged when an exact test finds its share higher.
 #' @param min_shared Minimum number of members that two boards share.
 #' @export
 #' @examples
 #' boards <- data.frame(source_id = rep(c("S1", "S2"), each = 4),
 #'                      author_id = sprintf("A%03d", c(1:4, 2:5)))
 #' fs_signal_boards(x, boards)[, c("unit_id", "flagged", "detail")]
-fs_signal_boards <- function(corpus, boards, min_works = 20, min_shared = 3, conf = 0.99) {
+fs_signal_boards <- function(corpus, boards, min_works = 20, max_board = 0.25, min_shared = 3, conf = 0.99) {
+  check_args()
   check_corpus(corpus)
+  check_share(max_board, "max_board")
   need_table(boards, c("source_id", "author_id"), "boards")
   b <- data.frame(source = id_text(boards$source_id), author = id_text(boards$author_id), stringsAsFactors = FALSE)
   b <- unique(b[!is.na(b$source) & !is.na(b$author), , drop = FALSE])
-  alts <- c("Board members are chosen among the most active researchers of the field.",
+  alts <- c("Large boards sign more works, and some boards have over a hundred members.",
+            "Board members are chosen among the most active researchers of the field.",
             "Editors sign editorials, which count as works.",
             "Sister journals of one society or publisher share their board openly.")
   w <- corpus$works[corpus$works$source_id %in% b$source & !is_notice(corpus$works$type), , drop = FALSE]
   a <- corpus$authorships
   a$source <- w$source_id[match(a$work_id, w$work_id)]
   own <- unique(a$work_id[!is.na(a$source) & paste(a$source, a$author_id) %in% paste(b$source, b$author)])
-  units <- sort(unique(w$source_id))
+  units <- sort(unique(w$source_id), method = "radix")
   n <- tabulate(match(w$source_id, units), length(units))
   k <- tabulate(match(w$source_id[w$work_id %in% own], units), length(units))
-  # Compared with the other journals, or with none if there is only one.
+  # The share in the other journals is given for comparison only.
   p0 <- if (length(units) > 1) (sum(k) - k) / (sum(n) - n) else rep(NA_real_, length(units))
+  size <- vapply(units, function(u) sum(b$source == u), 0L, USE.NAMES = FALSE)
   journals <- signal_frame(
-    "boards", "1.0.0", "source", units, w$source_name[match(units, w$source_id)], observed = k / n, expected = p0,
-    statistic = k / n, n = n, flagged = n >= min_works & above_chance(k, n, p0, conf),
-    detail = sprintf("board members sign %d of %d works", k, n), alternatives = alts)
+    "boards", "1.1.0", "source", units, w$source_name[match(units, w$source_id)], observed = k / n, expected = p0,
+    statistic = k / n, n = n, flagged = n >= min_works & above_chance(k, n, max_board, conf),
+    detail = sprintf("the %d board members sign %d of %d works", size, k, n), alternatives = alts)
   members <- split(b$author, b$source)
   pairs <- if (length(members) > 1) utils::combn(names(members), 2, simplify = FALSE) else list()
   shared <- vapply(pairs, function(p) length(intersect(members[[p[1]]], members[[p[2]]])), 0L)
   small <- vapply(pairs, function(p) min(lengths(members[p])), 0L)
   keep <- shared > 0
   bind_signals(journals, signal_frame(
-    "boards", "1.0.0", "source_pair", vapply(pairs[keep], paste, "", collapse = "<->"), observed = shared[keep],
+    "boards", "1.1.0", "source_pair", vapply(pairs[keep], paste, "", collapse = "<->"), observed = shared[keep],
     statistic = (shared / small)[keep], n = small[keep], flagged = shared[keep] >= min_shared,
     detail = sprintf("the boards share %d members; the smaller has %d", shared[keep], small[keep]), alternatives = alts))
 }
@@ -369,12 +406,13 @@ fs_signal_boards <- function(corpus, boards, min_works = 20, min_shared = 3, con
 #' @examples
 #' fs_signal_citation_rings(fs_simulate(seed = 1))
 fs_signal_citation_rings <- function(corpus, ratio = 3, min_flow = 10, min_journals = 3) {
+  check_args()
   s <- fs_signal_citation_stacking(corpus, ratio = ratio, min_flow = min_flow)
   s <- s[s$unit_type == "source_pair" & s$flagged %in% TRUE, , drop = FALSE]
   if (!nrow(s)) return(signal_frame("citation_rings", "1.0.0", character(), character()))
   from <- sub("->.*$", "", s$unit_id)
   to <- sub("^.*->", "", s$unit_id)
-  nodes <- sort(unique(c(from, to)))
+  nodes <- sort(unique(c(from, to)), method = "radix")
   reach <- diag(length(nodes)) > 0
   reach[cbind(match(from, nodes), match(to, nodes))] <- TRUE
   repeat {
@@ -422,11 +460,14 @@ fs_signal_citation_rings <- function(corpus, ratio = 3, min_flow = 10, min_journ
 #' x$works$abstract[late] <- paste(x$works$abstract[late], "delving")
 #' fs_signal_excess_words(x)[, c("unit_id", "flagged", "detail")]
 fs_signal_excess_words <- function(corpus, year = NULL, ratio = 3, min_works = 20, conf = 0.999) {
+  check_args()
   check_corpus(corpus)
   w <- corpus$works[!is.na(corpus$works$abstract) & !is.na(corpus$works$year) & !is_notice(corpus$works$type), , drop = FALSE]
   empty <- signal_frame("excess_words", "1.0.0", character(), character())
   if (!nrow(w)) return(empty)
-  year <- as.integer(year %||% max(w$year))
+  year <- year %||% max(w$year)
+  if (!is.numeric(year) || length(year) != 1L || !is.finite(year)) stop("`year` must be one year.", call. = FALSE)
+  year <- as.integer(year)
   now <- w$year == year
   before <- w$year < year
   if (!any(now) || !any(before)) return(empty)
@@ -460,6 +501,15 @@ fs_signal_excess_words <- function(corpus, year = NULL, ratio = 3, min_works = 2
 #'   and, optionally, `invited` and `returned` (dates), `requested` (number of
 #'   references the report asks to add) and `own` (how many of them are by the
 #'   reviewer).
+#' @details
+#' Many journals make reviewers answer a form. Its questions would make all the
+#' reports look alike, so three things are left out before comparing: questions
+#' that appear in reports on several works, with their answer; passages present
+#' in more than a tenth of the works, if they are at least ten; and the text
+#' that you give as `form`.
+#'
+#' @param form Optional character vector with fixed texts of the journal, such
+#'   as the questions and declarations of its form.
 #' @param threshold Minimum similarity of two reports; see
 #'   [fs_compare_texts()].
 #' @param min_days Reports returned in fewer days are flagged.
@@ -475,13 +525,20 @@ fs_signal_excess_words <- function(corpus, year = NULL, ratio = 3, min_works = 2
 #'                       text = c(same, paste("Dear editor.", same), "The control group is missing."),
 #'                       requested = c(5, 0, 0), own = c(4, 0, 0))
 #' fs_signal_reviews(reviews)[, c("unit_id", "flagged", "detail")]
-fs_signal_reviews <- function(reviews, threshold = 0.2, min_days = 1, min_own = 3) {
+fs_signal_reviews <- function(reviews, threshold = 0.2, min_days = 1, min_own = 3, form = NULL) {
+  check_args()
   need_table(reviews, c("review_id", "work_id", "text"), "reviews")
   id <- id_text(reviews$review_id)
   if (anyNA(id) || anyDuplicated(id)) stop("`reviews$review_id` must be unique and complete.", call. = FALSE)
   n <- length(id)
   column <- function(name) if (is.null(reviews[[name]])) rep(NA, n) else reviews[[name]]
-  p <- similar_pairs(word_runs(as.character(reviews$text), 5, 15), threshold)
+  text <- drop_questions(as.character(reviews$text), id_text(reviews$work_id))
+  runs <- word_runs(text, 5, 15)
+  by_work <- lapply(split(runs, id_text(reviews$work_id)), function(r) unique(unlist(r)))
+  common <- table(unlist(by_work))
+  fixed <- c(names(common)[common >= 10 & common > length(by_work) / 10], unlist(word_runs(as.character(form), 5, 1)))
+  runs <- runs_outside(text, unique(fixed), 5, 15)
+  p <- similar_pairs(runs, threshold)
   p <- p[!(reviews$work_id[p$a] == reviews$work_id[p$b]) %in% TRUE, , drop = FALSE]
   alike <- tabulate(c(p$a, p$b), n)
   days <- as.numeric(as_date(column("returned")) - as_date(column("invited")))
@@ -495,12 +552,43 @@ fs_signal_reviews <- function(reviews, threshold = 0.2, min_days = 1, min_own = 
   dim(notes) <- c(n, 3L)
   k <- rowSums(notes != "")
   signal_frame(
-    "reviews", "1.0.0", "review", id, observed = k, expected = 0, statistic = k, n = 1L, flagged = k > 0,
+    "reviews", "1.1.0", "review", id, observed = k, expected = 0, statistic = k, n = 1L, flagged = k > 0,
     detail = apply(notes, 1, function(d) if (any(d != "")) paste(d[d != ""], collapse = "; ") else NA_character_),
     alternatives = c("Forms, checklists and journal instructions repeat in every report.",
                      "Reviewers reuse their own standard remarks without bad intention.",
                      "A specialist may be the author of the most relevant literature.",
                      "The date of the invitation may be that of a reminder or a second round."))
+}
+
+# Runs of words of what is left after taking out the fixed passages whole.
+runs_outside <- function(texts, fixed, words, min_words) {
+  lapply(strsplit(as.character(ifelse(is.na(texts), "", plain_text(texts))), " ", fixed = TRUE), function(t) {
+    n <- length(t)
+    if (n < max(words, min_words)) return(character())
+    start <- seq_len(n - words + 1)
+    run <- do.call(paste, lapply(seq_len(words), function(k) t[start + k - 1]))
+    out <- rep(FALSE, n)
+    for (k in seq_len(words)) out[which(run %in% fixed) + k - 1] <- TRUE
+    if (sum(!out) < min_words) return(character())
+    clean <- Reduce(`&`, lapply(seq_len(words), function(k) !out[start + k - 1]))
+    unique(run[clean])
+  })
+}
+
+# Removes the questions that reports on two or more works share, with answer.
+drop_questions <- function(text, work) {
+  text <- gsub("\\s+", " ", utf8(text))
+  found <- regmatches(text, gregexpr("[^.?!]+[?]", text))
+  found[is.na(text)] <- list(character())
+  # The answer to the question before is not part of the next one.
+  answer <- "^ *(Yes|No|Partly|Partially|Not applicable|N/?A)\\b[.,;]? *"
+  found <- lapply(found, function(q) trimws(sub(answer, "", q)))
+  each <- unique(data.frame(work = rep(work, lengths(found)), q = as.character(unlist(found)), stringsAsFactors = FALSE))
+  shared <- unique(each$q[duplicated(each$q)])
+  # Longest first, so that a question inside another does not break it.
+  for (q in shared[order(-nchar(shared))]) text <- gsub(q, " \u00a6 ", text, fixed = TRUE)
+  text <- gsub("\u00a6 +(Yes|No|Partly|Partially|Not applicable|N/?A)\\b[.,;]?", " ", text)
+  gsub("\u00a6", " . ", text, fixed = TRUE)
 }
 
 #' Artificial attention
@@ -521,6 +609,7 @@ fs_signal_reviews <- function(reviews, threshold = 0.2, min_days = 1, min_own = 
 #' m <- data.frame(work_id = "W1", account = rep(c("a", "b"), 15), date = "2024-05-01")
 #' fs_signal_attention(m)[, c("unit_id", "flagged", "detail")]
 fs_signal_attention <- function(mentions, min_mentions = 20, share = 0.5) {
+  check_args()
   need_table(mentions, c("work_id", "account", "date"), "mentions")
   check_share(share, "share")
   m <- mentions[!is.na(mentions$work_id), , drop = FALSE]

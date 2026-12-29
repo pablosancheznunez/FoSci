@@ -4,7 +4,13 @@
 \alias{fs_signal_reviews}
 \title{Peer review reports}
 \usage{
-fs_signal_reviews(reviews, threshold = 0.2, min_days = 1, min_own = 3)
+fs_signal_reviews(
+  reviews,
+  threshold = 0.2,
+  min_days = 1,
+  min_own = 3,
+  form = NULL
+)
 }
 \arguments{
 \item{reviews}{A data frame with columns \code{review_id}, \code{work_id} and \code{text}
@@ -19,6 +25,9 @@ reviewer).}
 
 \item{min_own}{Minimum number of references to the reviewer's own work; they
 must also be at least half of those requested.}
+
+\item{form}{Optional character vector with fixed texts of the journal, such
+as the questions and declarations of its form.}
 }
 \value{
 An \code{fs_signals} data frame with one row per report.
@@ -27,6 +36,13 @@ An \code{fs_signals} data frame with one row per report.
 Examines a set of review reports: reports that share long passages with
 reports on other works, reports returned within \code{min_days}, and reports in
 which the reviewer mostly asks for citations to their own work.
+}
+\details{
+Many journals make reviewers answer a form. Its questions would make all the
+reports look alike, so three things are left out before comparing: questions
+that appear in reports on several works, with their answer; passages present
+in more than a tenth of the works, if they are at least ten; and the text
+that you give as \code{form}.
 }
 \examples{
 same <- paste("The paper is interesting but the English must be polished and the authors",

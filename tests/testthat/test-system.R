@@ -30,7 +30,7 @@ test_that("grants shared by unrelated groups are flagged, and those of one group
   w <- x$works[1:12, ]
   a <- data.frame(work_id = w$work_id, author_id = c(paste0("P", 1:6), rep("Q", 6)), author_name = NA, position = NA,
                   institution_id = NA, ror = NA, country_code = NA)
-  s <- fs_signal_awards(fs_corpus(w, a), data.frame(work_id = w$work_id, award_id = rep(c("g1", "g2"), each = 6),
+  s <- fs_signal_awards(fs_corpus(w, a), data.frame(work_id = w$work_id, award_id = rep(c("g10001", "g10002"), each = 6),
                                                     start = c(2030, rep(2000, 11))))
   expect_equal(s$flagged[s$unit_type == "award"], c(TRUE, FALSE))
   expect_equal(s$unit_id[s$unit_type == "work"], w$work_id[1])
@@ -55,6 +55,11 @@ test_that("boards are compared and members counted, without names", {
   s <- fs_signal_boards(y, b)
   expect_true(s$flagged[s$unit_id == "S1"])
   expect_match(s$detail[s$unit_id == "S1<->S2"], "share 3 members")
+  # Above the other journals, but not above a quarter of the works.
+  n <- s$n[s$unit_id == "S1"]
+  few <- x
+  few$authorships$author_id[few$authorships$work_id %in% s1[seq_len(floor(n / 5))] & few$authorships$position == "first"] <- "ED"
+  expect_false(any(fs_signal_boards(few, b[b$author_id != "Z1", ])$flagged))
   expect_false(any(grepl("ED", unlist(s[c("unit_id", "unit_label", "detail")]))))
 })
 
@@ -118,7 +123,14 @@ test_that("baseline tables too alike or too different are flagged", {
   m <- c(54, 27, 132, 81, 5.6, 98)
   sd <- c(9, 4, 15, 9, 1.2, 14)
   expect_match(fs_check_baseline(m, sd, 50, m, sd, 50)$detail, "too alike")
-  expect_match(fs_check_baseline(m, sd, 50, m + sd, sd, 50)$detail, "too different")
+  far <- fs_check_baseline(m, sd, 50, m + 5 * sd, sd, 50)
+  expect_true(far$flagged)
+  expect_match(far$detail, "too different")
+  # As if the standard errors of an ordinary table had been given.
+  errors <- fs_check_baseline(m, sd, 50, m + sd, sd, 50)
+  expect_true(is.na(errors$flagged))
+  expect_match(errors$detail, "standard errors")
+  expect_true(is.na(fs_check_baseline(m, 0, 50, m + 1, 0, 50)$flagged))
   expect_true(is.na(fs_check_baseline(1, 1, 10, 1, 1, 10)$flagged))
   # Honest tables, with rounding, are seldom flagged.
   set.seed(1)

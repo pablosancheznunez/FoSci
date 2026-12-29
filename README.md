@@ -23,6 +23,9 @@ s <- fs_signals(x)             # every signal the corpus has data for
 s[s$flagged %in% TRUE, ]
 fs_converge(s)                 # works in which independent signals meet
 
+# Or all that the text of one article allows:
+fs_check_article("The groups differed, t(28) = 2.20, p = .001. ORCID: 0000-0002-1825-0098.")
+
 case <- fs_case("Template titles", "Do these works share a common template?")
 case <- fs_case_add_signals(case, fs_signal_title_templates(x))
 fs_report(case, "case.html", corpus = x)
@@ -63,7 +66,7 @@ fs_report(case, "case.html", corpus = x)
 |  | Gaming of rankings | `fs_signal_institutions()`, `fs_signal_affiliations()` |
 |  | False identities | `fs_check_identifiers()`, `fs_signal_contacts()` |
 | **Data and images** | Image manipulation | `fs_check_images()`, `fs_check_regions()` |
-|  | Data manipulation | `fs_check_means()`, `fs_check_pvalues()`, `fs_check_digits()`, `fs_check_duplicates()`, `fs_check_baseline()` |
+|  | Data manipulation | `fs_check_means()`, `fs_check_sds()`, `fs_check_percentages()`, `fs_check_pvalues()`, `fs_check_digits()`, `fs_check_duplicates()`, `fs_check_baseline()` |
 |  | Exploitation of open data | `fs_signal_open_data()` |
 |  | Data and code that are not where they should be | `fs_check_links()`, `fs_extract_links()` |
 | **Clinical trials** | Late registration, hidden results and switched outcomes | `fs_collect_trials()`, `fs_signal_trials()`, `fs_check_baseline()` |

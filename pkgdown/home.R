@@ -52,6 +52,8 @@ library(FoSci)
 x <- fs_simulate(seed = 1)   # or fs_collect_openalex()
 s <- fs_signals(x)           # all the signals the data allow
 fs_converge(s)               # where independent ones meet
+
+fs_check_article("The groups differed, t(28) = 2.20, p = .001.")  # one text
 ```
 
 <p><a class="go" href="articles/worked-example.html">Follow the worked example</a> <a class="go plain" href="example-report.html">Open an example report</a></p>
